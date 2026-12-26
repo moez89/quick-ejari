@@ -29,7 +29,7 @@ python3 -m venv "$WORK/venv"
 # shellcheck disable=SC1091
 . "$WORK/venv/bin/activate"
 pip install --quiet --upgrade pip
-pip install --quiet "paddlepaddle>=3.0.0" "paddle2onnx>=2.1.0" onnx
+pip install --quiet "paddlepaddle>=3.0.0" "paddle2onnx>=2.1.0" onnx packaging
 
 echo "== converting to ONNX (opset 14)"
 python -c "import paddle, paddle2onnx; print('paddle', paddle.__version__, '| paddle2onnx', paddle2onnx.__version__)"
