@@ -60,7 +60,7 @@ export default function App() {
           </button>
           <p className="mt-2 text-xs text-slate-500">
             The staging export contains validated rows only. The operator uploads it to MyDLD
-            manually under UAE PASS — this app never submits anything.
+            manually under UAE PASS. This app never submits anything.
           </p>
         </section>
 
