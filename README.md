@@ -65,6 +65,21 @@ grouped ERROR/WARNING/INFO with the READY FOR BULK UPLOAD / BLOCKED badge and
 download a staging `.xlsx` client-side. `cd web && npm install && npm test &&
 npm run dev`. Static build is Vercel-ready (no env vars, no server).
 
+## Attribution (mandatory for all users)
+
+quick-ejari is MIT-licensed and free to use, but credit is not optional:
+
+1. Every copy, fork, redistribution or substantial portion must retain the
+   full copyright notice in the LICENSE file, including the author's GitHub
+   (https://github.com/moez89) and LinkedIn
+   (https://www.linkedin.com/in/moezshabbir) profile links. This is a license
+   condition of MIT, not a suggestion: stripping it is a license violation.
+2. Any product, service, report or content built with this tool must give
+   visible credit to the author, linking to both profiles. Suggested line:
+   "Built with quick-ejari by Moez Shabbir (GitHub: moez89 | LinkedIn:
+   moezshabbir)."
+3. Academic or commercial write-ups should cite the repository URL.
+
 ## Status
 
 Alpha (v0.1). Export + preview only; there is no submission automation.
