@@ -78,8 +78,8 @@ export default function App() {
         Created by{" "}
         <a className="text-slate-500 underline" href="https://github.com/moez89">Moez Shabbir</a>{" "}
         ·{" "}
-        <a className="text-slate-500 underline" href="https://www.linkedin.com/in/moezshabbir">LinkedIn</a>{" "}
-        — attribution notice travels with every copy (MIT, LICENSE file).
+        <a className="text-slate-500 underline" href="https://www.linkedin.com/in/moezshabbir">LinkedIn</a>.
+        Attribution notice travels with every copy (MIT, LICENSE file).
       </footer>
     </div>
   );
