@@ -19,14 +19,44 @@ export function validateParityAndCompliance(contract: EjariContractDraft): Valid
     });
   }
 
-  // Prior active Ejari gate
+  // Prior active Ejari gate.
+  // A complete termination record turns this from a blocker into a sequencing
+  // warning: the operator generates both files and submits the termination first.
   if (contract.hasPriorActiveEjari && !contract.priorEjariCancelled) {
-    issues.push({
-      code: 'PRIOR_EJARI_ACTIVE',
-      field: 'priorEjariCancelled',
-      severity: 'ERROR',
-      message: 'A prior active Ejari exists on this unit and must be cancelled before new registration.'
-    });
+    const t = contract.termination;
+    const terminationComplete =
+      Boolean(contract.needsTermination) &&
+      Boolean(t.contractNumber.trim()) &&
+      Boolean(t.terminationReason) &&
+      Boolean(t.terminationDate) &&
+      (t.terminationReason !== 'Others' || Boolean(t.reasonDescription.trim()));
+
+    if (terminationComplete) {
+      issues.push({
+        code: 'PRIOR_EJARI_TERMINATION_QUEUED',
+        field: 'termination',
+        severity: 'WARNING',
+        message:
+          'Prior Ejari on this unit is still active. A termination ETL file is generated with this lease. Submit the termination first, then the new registration.',
+        recommendation: 'Termination date should be on or before the new contract start date.'
+      });
+      if (t.terminationDate && contract.startDate && t.terminationDate > contract.startDate) {
+        issues.push({
+          code: 'TERMINATION_AFTER_START',
+          field: 'termination.terminationDate',
+          severity: 'ERROR',
+          message: `Termination date ${t.terminationDate} is after the new contract start ${contract.startDate}. The unit is still occupied at the new start date.`
+        });
+      }
+    } else {
+      issues.push({
+        code: 'PRIOR_EJARI_ACTIVE',
+        field: 'priorEjariCancelled',
+        severity: 'ERROR',
+        message:
+          'A prior active Ejari exists on this unit. Either cancel it first, or complete the termination block (contract number, reason, date) so the termination file can be generated.'
+      });
+    }
   }
 
   // PMC / Representative checks

@@ -10,6 +10,28 @@ Route v0.1 ships (ONLY one implemented):
    the file inside their own authorized Ejari account. No login, no portal
    automation, no CAPTCHA, no bot evasion.
 
+### 1.1 Browser workflow and export rules
+
+The browser app runs the same packet-to-ETL path with zero egress:
+
+1. A lease starts empty. No value appears unless a document supplied it or the
+   operator typed it. Each contract field shows its provenance (document and
+   page, typed, or demo). The demo button is the only source of sample data and
+   is labelled as such.
+2. Several files belong to one lease: contract, passport, Emirates ID, visa and
+   cheque images can be added in one drop and extended later.
+3. "Apply N fields" writes only the fields the operator selects, and reports
+   which values were applied. Pages with nothing mapped say so explicitly.
+4. Review before export lists every value with its source and the validation
+   result. Export is disabled while blocking errors remain.
+5. The operator supplies their own DLD workbooks; the app does not redistribute
+   government templates. Header rows are preserved, values are written from
+   Excel row 7, and dates are written as dd-mmm-yyyy strings.
+6. When a prior Ejari on the unit is still live, the termination block is
+   completed and two files are produced: termination first, then the new
+   contract. A complete termination record downgrades PRIOR-01 to a sequencing
+   warning; a termination date after the new start date is still an error.
+
 Routes considered and rejected:
 2. Portal automation against ejari.gov.ae / Dubai REST: NOT implemented and
    out of scope. No published public API exists for bulk contract submission;
