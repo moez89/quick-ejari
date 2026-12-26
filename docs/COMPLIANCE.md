@@ -126,11 +126,18 @@ Rules:
 - LK-01 Nationality must be in DLD list; else FAIL (uploads rejected outside
   list).
 - LK-02 PropertyUsage in list {Residential, Commercial, Industrial, ...8}.
-- LK-03 Community (when supplied) in list.
+- LK-03 Community in list (superseded by LK-06, kept for older reports).
 - LK-04 Nationality Code (col I) must equal code for supplied Nationality
   (lookupCountries map); else FAIL.
 - LK-05 License Issuer / License State / Shell&Core codes must match lookup
   sheets when those columns are used.
+- LK-06..LK-09 Community, Property Type, Property Sub Type and Floor are checked
+  against the value lists shipped inside the official template (DATA sheet).
+  Exact match passes silently. A near match (edit distance <= 2) is WARN and
+  names the closest listed value, anything else is FAIL. Values are never
+  rewritten; the operator fixes them. Same semantics as the browser validator
+  (LOOKUP-01/03/04/05). Real DLD vocabulary differs from colloquial usage, for
+  example the nationality for the UAE is "Emirates", not "United Arab Emirates".
 - REQ-01 Owner identity chain: Owner No. OR (company: Trade.L.No) OR
   (individual: passport + nationality) - per official sample annotations.
   None present -> FAIL.
