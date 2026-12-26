@@ -5,6 +5,10 @@ name: convert-arabic-rec
 # Manual only: the output is a build artifact, not a committed binary.
 on:
   workflow_dispatch:
+  # temporary: lets the conversion run while this branch is in review
+  push:
+    branches: [feat/arabic-ocr]
+    paths: [scripts/convert_arabic_rec.sh, .github/workflows/convert-arabic-rec.yml]
 
 jobs:
   convert:
