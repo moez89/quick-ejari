@@ -28,17 +28,17 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div>
             <h1 className="text-lg font-bold">quick-ejari <span className="font-normal text-slate-500">/ browser validator demo</span></h1>
             <p className="flex items-center gap-1 text-xs text-emerald-700">
-              <Lock size={12} /> 100% client-side · zero-egress · nothing you type leaves this tab
+              <Lock size={12} /> 100% client-side · nothing you type leaves this tab
             </p>
           </div>
-          <nav className="flex gap-1 text-sm">
+          <nav className="flex flex-wrap gap-1 text-sm">
             {(['VALID', 'FAILING', 'EDITED'] as Sample[]).map((s) => (
               <button key={s} onClick={() => pick(s)}
-                className={`rounded-md px-3 py-1.5 ${sample === s ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
+                className={`whitespace-nowrap rounded-md px-3 py-1.5 ${sample === s ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
                 disabled={s === 'EDITED'}>
                 {s === 'VALID' ? 'Valid sample' : s === 'FAILING' ? 'Failing sample' : 'Your edits'}
               </button>
