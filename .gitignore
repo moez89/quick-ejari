@@ -1,0 +1,31 @@
+# Output / operator data (may contain PII - never commit)
+out/
+ledger.json
+quick_ejari_new_*.xlsx
+batch_report.csv
+real_data/
+documents/
+uploads/
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# OS/editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+
+# Env
+.env
+.env.local

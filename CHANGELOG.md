@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to quick-ejari. Format based on Keep a Changelog;
+this project is alpha and not yet semver-stable.
+
+## [0.1.0a] - 2026-12-26
+
+Initial open-source scaffold.
+
+- Structured intake (CSV/XLSX) of lease rows; synthetic document-extractor
+  stubs behind a `DocumentExtractor` interface (OCR wiring planned post-v0.1).
+- Deterministic 2026 DLD rulebook: cross-document name parity (fuzzy bands,
+  bank-statement-safe), identity/expiry checks, DEWA 9-digit Premise Number
+  validation, ICAO TD3 MRZ check digits, installment and financial parity,
+  10-year lease term cap, property-approval / prior-Ejari / joint-ownership /
+  POA / co-occupant / DED compliance gates, DLD enum conformance.
+- Batch orchestration: resume-safe ledger, duplicate-contract BLOCKERs,
+  per-row outcomes, operator approvals per finding.
+- Outputs: filled official Bulk Template (New) XLSX (exportable rows only),
+  batch_report.csv with findings + evidence + housing/registration fee
+  context, per-contract HTML preview overlay for human verification.
+- Docs: COMPLIANCE.md (rulebook + automation routes),
+  SPEC-ejari-template.md (parsed from the official DLD template),
+  ARCHITECTURE.md. CI: ruff, mypy, pytest, gitleaks. MIT license.
+
+[0.1.0a]: https://github.com/moez89/quick-ejari/releases/tag/v0.1.0a

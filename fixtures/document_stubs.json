@@ -1,0 +1,150 @@
+{
+ "_comment": "SYNTHETIC DATA - NOT REAL PEOPLE. Simulates DocumentExtractor (OCR) output per contract_ref. Real extraction wiring comes after v0.1.",
+ "SYN-2027-0001": {
+  "passport": {
+   "name": "MOHAMMED ALI AL AMEERI",
+   "passport_no": "A1234567",
+   "dob": "1990-04-01",
+   "expiry": "2030-01-01",
+   "mrz_line2": "A1234567<6USA9004012M3001019<<<<<<<<<<<<<<0<"
+  },
+  "visa": {
+   "name": "MOHAMMED ALI AL AMEERI",
+   "visa_no": "VSYN001",
+   "type": "Residence"
+  },
+  "emirates_id": {
+   "name": "MOHAMMED ALI AL AMEERI",
+   "eid_no": "784-2001-1234567-1",
+   "expiry": "2029-05-01"
+  },
+  "bank_statement": {
+   "account_name": "MOHAMMED ALI AMEERI"
+  }
+ },
+ "SYN-2027-0002": {
+  "passport": {
+   "name": "NOURA SAID SWAIDI",
+   "passport_no": "A7654321",
+   "dob": "1992-08-15",
+   "expiry": "2031-06-01",
+   "mrz_line2": "A7654321<4USA9208153F3106017<<<<<<<<<<<<<<0<"
+  },
+  "visa": {
+   "name": "NOORA SAEED AL SUWAIDI",
+   "visa_no": "VSYN002",
+   "type": "Residence"
+  },
+  "emirates_id": {
+   "name": "NOORA SAEED AL SUWAIDI",
+   "eid_no": "784-2002-2234567-1",
+   "expiry": "2030-02-01"
+  },
+  "bank_statement": {
+   "account_name": "NOORA SAID SUWAIDI"
+  }
+ },
+ "SYN-2027-0003": {
+  "passport": {
+   "name": "OMAR KHALID NASSER",
+   "passport_no": "A1111111",
+   "dob": "1988-01-20",
+   "expiry": "2029-09-01",
+   "mrz_line2": "A1111111<0EGY8801203M2903013<<<<<<<<<<<<<<0<"
+  },
+  "visa": {
+   "name": "OMAR K NASSER",
+   "visa_no": "VSYN003",
+   "type": "Residence"
+  },
+  "emirates_id": {
+   "name": "OMAR KHALID NASSER",
+   "eid_no": "784-2003-3234567-1",
+   "expiry": "2025-01-01"
+  },
+  "bank_statement": {
+   "account_name": "OMAR K NASSER"
+  }
+ },
+ "SYN-2027-0004": {
+  "passport": {
+   "name": "LAYLA HASSAN FARID",
+   "passport_no": "A9999999",
+   "dob": "1995-06-10",
+   "expiry": "2032-01-01"
+  },
+  "visa": {
+   "name": "LAYLA HASSAN FARID",
+   "visa_no": "VSYN004",
+   "type": "Residence"
+  },
+  "emirates_id": {
+   "name": "LAYLA HASSAN FARID",
+   "eid_no": "784-2004-4234567-1",
+   "expiry": "2031-03-01"
+  },
+  "bank_statement": {
+   "account_name": "LAYLA H FARID"
+  }
+ },
+ "SYN-2027-0005": {
+  "passport": {
+   "name": "RAVI PRAKASH SHARMA",
+   "passport_no": "A3333333",
+   "dob": "1985-11-30",
+   "expiry": "2030-04-01"
+  },
+  "visa": {
+   "name": "RAVI PRAKASH SHARMA",
+   "visa_no": "VSYN005",
+   "type": "Residence"
+  },
+  "emirates_id": {
+   "name": "RAVI PRAKASH SHARMA",
+   "eid_no": "784-2005-5234567-1",
+   "expiry": "2030-09-01"
+  },
+  "bank_statement": {
+   "account_name": "RAVI P SHARMA"
+  }
+ },
+ "SYN-2027-0006": {
+  "passport": {
+   "name": "WEI CHEN LI",
+   "passport_no": "A4444444",
+   "dob": "1993-03-12",
+   "expiry": "2029-12-01"
+  },
+  "visa": {
+   "name": "WEI CHEN LI",
+   "visa_no": "VSYN006",
+   "type": "Visit"
+  },
+  "emirates_id": {
+   "name": "WEI CHEN LI",
+   "eid_no": "784-2006-6234567-1",
+   "expiry": "2029-12-01"
+  },
+  "bank_statement": {
+   "account_name": "WEI CHEN LI"
+  }
+ },
+ "SYN-2027-0009": {
+  "passport": {
+   "name": "",
+   "passport_no": "",
+   "dob": "",
+   "expiry": "",
+   "mrz_line2": ""
+  }
+ },
+ "SYN-2027-0010": {
+  "passport": {
+   "name": "",
+   "passport_no": "",
+   "dob": "",
+   "expiry": "",
+   "mrz_line2": ""
+  }
+ }
+}

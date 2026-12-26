@@ -1,0 +1,63 @@
+# quick-ejari
+
+Offline compliance validation and DLD/Ejari bulk-template export for Dubai
+tenancy contracts. Built for property managers and brokers who register
+contracts through the official Dubai Land Department bulk upload channel.
+
+**Pipeline:** structured lease rows + identity document reads -> deterministic
+2026 DLD rulebook -> per-contract visual preview overlay -> human approval ->
+filled official Bulk Template (New) XLSX + batch reconciliation report.
+
+## Zero-egress guarantee
+
+- No network calls at runtime. The tool must run air-gapped.
+- Passport numbers, Emirates IDs and contract values never leave your machine
+  except through the DLD upload you perform yourself.
+- No CAPTCHA bypass, no DOM automation against `dubailand.gov.ae`. The output
+  is a template file for the authorized human operator.
+- Every test fixture in this repository is synthetic.
+
+## 2026 DLD rules enforced (deterministic)
+
+- 9-digit DEWA Premise Number (Account/BP numbers rejected, leading zeros
+  preserved, no silent rewrites)
+- Financial parity: installment count + sum vs contract value, 5% housing fee
+  and Dec 2026 fee context, 10-year max lease term
+- ICAO Doc 9303 TD3 MRZ check-digit verification on passport reads
+- Name parity across contract / passport / visa / Emirates ID (fuzzy band for
+  bank statement names), age/capacity, expiry vs lease start
+- Joint ownership primary-owner, representative POA validity, prior-Ejari
+  cancellation, co-occupant registration prompts (Manage Occupants Data),
+  commercial DED licence references
+- DLD enum conformance (nationality, usage, licence issuer/state) and
+  contract-reference duplicate/ledger blocking for resume-safe batches
+
+Full rulebook: [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
+Template layout source: [docs/SPEC-ejari-template.md](docs/SPEC-ejari-template.md).
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Quick start (synthetic demo data)
+
+```bash
+python -m venv .venv && .venv/Scripts/activate   # source activate on Linux/macOS
+pip install -e .
+python -m app.cli run fixtures/synthetic_contracts.csv \
+    --docs fixtures/document_stubs.json --outdir out
+```
+
+Outputs in `out/` (gitignored): `index.html` + per-contract preview overlays,
+`batch_report.csv` with per-row findings and evidence, and
+`quick_ejari_new_<timestamp>.xlsx` containing only exportable (validated +
+approved) rows.
+
+Approve a needs-human finding before export:
+
+```bash
+python -m app.cli run <input.csv> --docs <stubs.json> --outdir out \
+    --approve CONTRACT_REF=NAME-02
+```
+
+## Status
+
+Alpha (v0.1). Export + preview only; there is no submission automation.
+See CHANGELOG.md. MIT licensed.

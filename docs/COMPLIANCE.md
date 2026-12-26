@@ -1,0 +1,192 @@
+# COMPLIANCE - access routes, rulebook, boundaries
+
+Research date: 2026-12-26. Field/fee citations: docs/SPEC-ejari-template.md.
+
+## 1. Documented automation / operating routes
+
+Route v0.1 ships (ONLY one implemented):
+1. EXPORT-ONLY (implemented): operator prepares data locally; quick-ejari
+   validates it and fills the official DLD bulk XLS template. A human uploads
+   the file inside their own authorized Ejari account. No login, no portal
+   automation, no CAPTCHA, no bot evasion.
+
+Routes considered and rejected:
+2. Portal automation against ejari.gov.ae / Dubai REST: NOT implemented and
+   out of scope. No published public API exists for bulk contract submission;
+   scripted interaction with a government portal would require re-assessing
+   DLD terms of service first. If ever revisited, it needs Moez's explicit
+   per-batch approval and a documented ToS reading.
+3. Typing-centre / trustee-centre delegation: manual route outside this tool
+   (fees in SPEC section 7). Not automated.
+
+## 2. PII boundary
+
+- All processing local. The app must run air-gapped.
+- Real tenant documents (passport, visa, Emirates ID, bank statement, signed
+  contracts) never leave the operator's machine except via the operator's own
+  manual upload into their Ejari account.
+- No telemetry, no analytics, no cloud OCR. Any future OCR backend must be
+  local (RapidOCR) and stated in README.
+- Repo fixtures are SYNTHETIC only, each carrying a header comment
+  "SYNTHETIC DATA - NOT A REAL PERSON". Leak of real PII into a commit is
+  Sev-1: purge history, report immediately.
+
+## 3. Cross-document compliance rulebook
+
+Evidence model: every finding carries
+  {rule_id, severity, outcome, message, evidence: [{doc, field, value}]}
+with doc in {contract, passport, visa, emirates_id, bank_statement, input_row}
+and never a silent auto-correction. Outcomes: pass | needs_human | fail.
+
+Severity ladder:
+- BLOCKER: batch must not be exported.
+- FAIL: row must not be exported until fixed/human-overridden (override is
+  logged with operator identity in the batch report).
+- NEEDS_HUMAN: shown in preview with raw values side by side; operator clicks
+  approve.
+- WARN/INFO: advisory.
+
+### Name matching (contract tenant vs passport vs visa vs Emirates ID)
+
+Normalization (deterministic, applied before every name compare):
+- casefold; strip diacritics; Arabic->Latin unaffected (kept as-is);
+- collapse whitespace/hyphens to single space;
+- drop honorifics/particles set: {mr, mrs, ms, sheikh, sheik, al, el, aal,
+  abdul, abdel, ben, ibn, ibin, bin, binte, bint, bnoora, bnoor, sayyid,
+  seyed, s/o, d/o, w/o};
+  Note: particles are dropped for comparison but ALWAYS displayed raw.
+- transliteration equivalences (fuzzy stage): ae<->i<->y vowel folding,
+  f<->v, s<->z, c<->k, q<->k, gh<->g, hh<->h doubling collapse.
+
+Rules:
+- NAME-01 (BLOCKER rule set): Tenant Name (EN) on contract vs passport name:
+  exact match after normalization -> pass; else fuzzy:
+    ratio = SequenceMatcher(normalized).ratio()
+    ratio >= 0.93 -> pass (raw values shown anyway)
+    0.75 <= ratio < 0.93 -> needs_human
+    ratio < 0.75 -> fail
+  Evidence: contract.TenantName, passport.Name.
+- NAME-02: contract tenant vs Emirates ID name: same thresholds
+  (EID names are machine-printed; expect high ratios; lower bound fail).
+- NAME-03: contract tenant vs visa page name: same thresholds.
+- NAME-04: contract Tenant Name (EN) vs Template AR name when both present:
+  deterministic equivalence only via approved AR transliteration table
+  (v0.1: needs_human whenever EN and AR both set and differ after mapping).
+- NAME-05 (bank statement, WARN): beneficiary/payer name fuzzy vs contract
+  tenant. Bank names are noisy (transliteration variants, truncation at 3ch
+  initials). Thresholds: >=0.85 pass; >=0.60 needs_human; else warn only.
+  Bank mismatch is NEVER a blocker in v0.1 (payee-name policy of banks
+  differs), unless the batch config sets strict mode.
+- LLM assist (optional, off by default): only for fuzzy name alignment when
+  deterministic ratio lands in needs_human band; the LLM verdict is recorded
+  beside the raw comparison and never auto-passes a fail.
+
+### Identity / capacity / validity
+
+- AGE-01: tenant age at contract Start Date >= 18 (legal capacity; EID/
+  passport DOB). No DOB -> needs_human (LOW data completeness). Fail -> FAIL.
+- EID-01: Emirates ID format ^784-\d{7}-\d{5}$ (or 15 bare digits, spaces/
+  hyphens optional). Malformed -> FAIL.
+- EID-02: EID Expiry Date (template col V) > today at export time. Expired ->
+  FAIL. Within 90 days -> WARN.
+- EID-03: EID number on template matches number read from Emirates ID doc
+  (when document intake active). Mismatch -> BLOCKER.
+- VISA-01: visa type must be residence (not visit/tourist) for tenancy
+  registration. Detect from visa page fields; unknown -> needs_human.
+- VISA-02: passport number on contract/template vs passport doc: exact after
+  trimming -> pass; else BLOCKER (identity confusion risk).
+- PASSPORT-01: passport expiry > contract Start Date. Expired -> FAIL.
+
+### Contact and form data
+
+- PHONE-01: Mobile No (col Q) is a UAE mobile: normalize (+971|00971|0)
+  prefix; body ^5\d{8}$ after normalization. Landline -> needs_human (Ejari
+  sends OTP to mobile; secondary source: tenant mobile must be local UAE
+  number). Invalid -> FAIL.
+- EMAIL-01: basic RFC5322-lite regex + MX not checked (offline). Invalid ->
+  FAIL (clause 7 of the unified contract makes these the legal-notice
+  addresses).
+- DATE-01: End Date > Start Date. Violation -> BLOCKER.
+- DATE-02: Start Date not before export date minus batch-config tolerance
+  (new contracts normally start ~now). Historic -> WARN.
+- MONEY-01: Rent Amount numeric, > 0, no embedded text (official form field
+  takes figures only; extra text is a common rejection cause - secondary
+  source). Non-numeric -> FAIL.
+- MONEY-02: Contract Value (form) == Annual Rent for 1-year terms; for longer
+  terms == Annual Rent x whole years (2% tolerance). Mismatch beyond that ->
+  BLOCKER.
+- MONEY-03: Count of Payments (1..12) divides instalment plan; Security
+  Deposit ratio residential <= 5% unfurnished / 10% furnished of annual rent
+  (Law 26/2007 Art. 20 via RERA guidance) -> WARN on exceed.
+- PAY-01: Mode of Payment present; if cheque instalments listed, count
+  matches Count of Payments -> WARN.
+
+### Template/lookup conformance (against data/dld_lookups + row structure)
+
+- LK-01 Nationality must be in DLD list; else FAIL (uploads rejected outside
+  list).
+- LK-02 PropertyUsage in list {Residential, Commercial, Industrial, ...8}.
+- LK-03 Community (when supplied) in list.
+- LK-04 Nationality Code (col I) must equal code for supplied Nationality
+  (lookupCountries map); else FAIL.
+- LK-05 License Issuer / License State / Shell&Core codes must match lookup
+  sheets when those columns are used.
+- REQ-01 Owner identity chain: Owner No. OR (company: Trade.L.No) OR
+  (individual: passport + nationality) - per official sample annotations.
+  None present -> FAIL.
+- REQ-02 Tenant details mandatory: name + passport + nationality (person) or
+  trade licence (company). Missing -> FAIL.
+- REQ-03 Property: Land No OR DM No mandatory (title-deed format).
+  (Applied at unified-contract level: Plot No./DEWA premise.)
+- FMT-01 all dates exported as dd-mmm-yyyy date-typed cells (sample shows
+  dd-mmm-yy; UNVERIFIED strictness - flagged in preview).
+- DEDUP-01 within batch: same tenant EID/passport + same property +
+  overlapping period -> BLOCKER on second row.
+- DEDUP-02 against history ledger (ledger.json in operator workspace, never
+  in repo): Contract Reference Number reuse or same-key resubmission ->
+  BLOCKER with pointer to previous batch (idempotency backbone for any
+  future submission path).
+
+### 2026 DLD reality checks (per Quick Ejari Studio blueprint, Dec 2026)
+
+Obsolete 2010-2012 Ejari PDFs are NOT implemented; these 2026 rules are:
+
+- DEWA-01..04: DEWA Premise Number must be exactly 9 digits after stripping
+  spaces/dashes (leading zeros preserved). 10-digit values are DEWA
+  Account/BP numbers and FAIL (Ejari rejects them). Formatted-but-valid
+  values are NEEDS_HUMAN with the normalized number shown; never rewritten
+  silently. Old "Dewa Account no (621-27049-0)" format is obsolete.
+- MRZ-01 (BLOCKER): ICAO Doc 9303 TD3 passport MRZ line 2 check digits
+  (document number, DOB, expiry) must verify against the read.
+  MRZ-02 (NEEDS_HUMAN): passport read without MRZ line 2 - unknown is never
+  a soft pass.
+- TERM-01 (BLOCKER): lease term > 10 years (DLD max).
+- PAY-02/03/04: installment parity - declared payment count = installment
+  rows; sum of installments = Actual Contract Value (±0.01); missing
+  schedule with a stated contract value is NEEDS_HUMAN.
+- ST-01: property must be Approved before tenancy registration.
+- PRIOR-00/01: prior active Ejari on the unit must be cancelled
+  (PRIOR-01 BLOCKER); unrecorded state is WARN, not silent pass.
+- JOINT-01: joint ownership requires a designated Primary Owner.
+- POA-01/02: representative POA must not expire before lease start.
+- OCC-00/01/02: co-occupants staying >= 1 month must be registered via
+  DLD "Manage Occupants Data" (NEEDS_HUMAN prompt per contract); count
+  must be numeric; blank is WARN.
+- DED-01: commercial lease without trade licence / DED initial approval
+  reference is WARN.
+- Fee context recorded in batch_report.csv: housing fee 5% of annual rent
+  (AED 177.75 online / AED 220 trustee registration fees, Dec 2026;
+  verify at docs/SPEC-ejari-template.md section 8 before submission).
+
+### Severity policy
+
+A row exports only if it has no BLOCKER/FAIL findings and every NEEDS_HUMAN
+finding is explicitly approved in the preview UI. Every decision is written
+to the batch report with its evidence citations.
+
+## 4. What is unverified (must be confirmed in the operator's own Ejari account before ANY real submission)
+
+See SPEC section 8: bulk row limits, entitlement granularity, exact required
+columns, number formats, duplicate-upload behaviour, current template
+validity. No real batch should be submitted until each UNVERIFIED item is
+checked live by the operator (Moez) - this is a human gate, by design.
