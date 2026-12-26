@@ -3,6 +3,13 @@
 All notable changes to quick-ejari. Format based on Keep a Changelog;
 this project is alpha and not yet semver-stable.
 
+## [Unreleased]
+
+- Attribution made explicit and mandatory: LICENSE copyright notice now
+  carries the author's GitHub + LinkedIn profile links (MIT requires every
+  copy to retain the notice); README "Attribution" section + web demo footer
+  credit.
+
 ## [0.2.0a] - 2026-12-26
 
 - Added `web/`: zero-egress browser validator demo per the 2026 engineering
