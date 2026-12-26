@@ -1,7 +1,6 @@
-import { runOcr } from "./paddle";
-import type { OcrLine } from "./paddle";
 import { extractDoc } from "./extract";
 import type { ExtractedDoc } from "./extract";
+import type { OcrEngine, OcrLine } from "./types";
 
 export interface WorkerPage {
   page: number;
@@ -19,12 +18,17 @@ type Msg =
   | { id: string; type: "done" }
   | { id: string; type: "error"; message: string };
 
-/** Rasterize in a worker (keeps the UI alive), then OCR each page. */
+/**
+ * Rasterize in a worker (keeps the UI alive), then OCR each page with the
+ * model currently loaded in this tab.
+ */
 export function processFile(
   file: File,
   opts: { maxPages?: number; scale?: number },
-  hooks: { onProgress?: (page: number, total: number) => void; onPage: (p: WorkerPage) => void }
+  hooks: { onProgress?: (page: number, total: number) => void; onPage: (p: WorkerPage) => void },
+  engine: OcrEngine | null
 ): Promise<void> {
+  if (!engine) return Promise.reject(new Error("Load an OCR model first"));
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     const id = Math.random().toString(36).slice(2);
@@ -42,10 +46,9 @@ export function processFile(
       if (!m || m.id !== id) return;
       if (m.type === "page") {
         hooks.onProgress?.(m.index, m.total);
-        // serialise OCR so pages do not compete for the engine
         chain = chain
           .then(async () => {
-            const lines = await runOcr(m.blob);
+            const lines = await engine.ocr(m.blob);
             const doc = extractDoc(lines, m.page);
             hooks.onPage({
               page: m.page,

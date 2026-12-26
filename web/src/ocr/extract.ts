@@ -1,4 +1,4 @@
-import { OcrLine } from "./paddle";
+import { OcrLine } from "./types";
 
 export type DocType =
   | "PASSPORT" | "EMIRATES_ID" | "VISA" | "TENANCY_CONTRACT"

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Loader2, ShieldCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { processFile } from "../ocr/client";
-import type { OcrLine } from "../ocr/paddle";
+import type { OcrEngine } from "../ocr/types";
+import type { OcrLine } from "../ocr/types";
 import type { ExtractedDoc } from "../ocr/extract";
 import { EjariContractDraft } from "../types/ejari";
+import ModelSelector from "./ModelSelector";
 
 interface PageResult {
   doc: ExtractedDoc;
@@ -38,6 +40,7 @@ export default function DocumentIntake({
   const [results, setResults] = useState<FileResult[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [engine, setEngine] = useState<OcrEngine | null>(null);
   const urls = useRef<string[]>([]);
   const byName = useRef<Map<string, FileResult>>(new Map());
 
@@ -71,7 +74,8 @@ export default function DocumentIntake({
               });
               publish(entry);
             },
-          }
+          },
+          engine
         );
       } catch (err) {
         entry.error = err instanceof Error ? err.message : String(err);
@@ -79,7 +83,7 @@ export default function DocumentIntake({
       publish(entry);
     }
     setBusy(null);
-  }, []);
+  }, [engine]);
 
   const applyPage = (page: PageResult) => {
     const get = (k: string) => page.doc.fields.find((f) => f.key === k)?.value ?? "";
@@ -105,6 +109,10 @@ export default function DocumentIntake({
         <span className="flex items-center gap-1 text-xs text-emerald-700">
           <ShieldCheck size={14} /> Files never leave this browser
         </span>
+      </div>
+
+      <div className="mb-3">
+        <ModelSelector onEngineChange={setEngine} />
       </div>
 
       <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center hover:border-slate-400">
