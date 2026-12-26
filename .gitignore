@@ -39,3 +39,6 @@ web/public/ort/
 web/public/wasm/
 web/public/models/*.tar
 web/public/tess/
+
+# converted Arabic recogniser is a model artifact we do ship (it cannot be built on Windows)
+!web/public/models/PP-OCRv5_ar_rec.tar

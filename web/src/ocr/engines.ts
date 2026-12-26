@@ -30,10 +30,8 @@ export const MODELS: ModelOption[] = [
   {
     id: "pp-ocrv5-ar",
     label: "PP-OCRv5 mobile rec (Arabic)",
-    detail: "PaddleOCR fine-tune · medyas",
-    ready: false,
-    blockedReason:
-      "Published as Paddle .pdiparams, not ONNX, so the browser runtime cannot load it until it is converted with paddle2onnx.",
+    detail: "PaddleOCR fine-tune · 8 MB",
+    ready: true,
   },
 ];
 
@@ -63,20 +61,30 @@ type PaddleInstance = {
   destroy?: () => Promise<void> | void;
 };
 
-async function createPaddleEngine(): Promise<OcrEngine> {
+interface PaddleConfig {
+  id: ModelId;
+  label: string;
+  recName: string;
+  recUrl: string;
+  footprintMb: number;
+}
+
+const V6_DET = { name: "PP-OCRv6_tiny_det", url: "/models/PP-OCRv6_tiny_det.tar" };
+
+async function createPaddleEngine(cfg: PaddleConfig): Promise<OcrEngine> {
   const instance = (await PaddleOCR.create({
-    textDetectionModelName: "PP-OCRv6_tiny_det",
-    textRecognitionModelName: "PP-OCRv6_tiny_rec",
-    textDetectionModelAsset: { url: "/models/PP-OCRv6_tiny_det.tar" },
-    textRecognitionModelAsset: { url: "/models/PP-OCRv6_tiny_rec.tar" },
+    textDetectionModelName: V6_DET.name,
+    textRecognitionModelName: cfg.recName,
+    textDetectionModelAsset: { url: V6_DET.url },
+    textRecognitionModelAsset: { url: cfg.recUrl },
     worker: false,
     ortOptions: { backend: "wasm", wasmPaths: "/ort/", numThreads: 1 },
   })) as unknown as PaddleInstance;
 
   return {
-    id: "pp-ocrv6",
-    label: "PP-OCRv6 tiny",
-    footprintMb: 12,
+    id: cfg.id,
+    label: cfg.label,
+    footprintMb: cfg.footprintMb,
     async ocr(blob) {
       const results = await instance.predict(blob);
       const first = results?.[0];
@@ -149,7 +157,24 @@ export function modelOption(id: ModelId): ModelOption {
 export async function loadEngine(id: ModelId): Promise<OcrEngine> {
   const opt = modelOption(id);
   if (!opt.ready) throw new Error(opt.blockedReason ?? "model not available yet");
-  if (id === "pp-ocrv6") return createPaddleEngine();
+  if (id === "pp-ocrv6") {
+    return createPaddleEngine({
+      id: "pp-ocrv6",
+      label: "PP-OCRv6 tiny",
+      recName: "PP-OCRv6_tiny_rec",
+      recUrl: "/models/PP-OCRv6_tiny_rec.tar",
+      footprintMb: 12,
+    });
+  }
+  if (id === "pp-ocrv5-ar") {
+    return createPaddleEngine({
+      id: "pp-ocrv5-ar",
+      label: "PP-OCRv5 mobile rec (Arabic)",
+      recName: "PP-OCRv5_mobile_rec",
+      recUrl: "/models/PP-OCRv5_ar_rec.tar",
+      footprintMb: 20,
+    });
+  }
   if (id === "tesseract7") return createTesseractEngine();
   throw new Error("model not implemented");
 }

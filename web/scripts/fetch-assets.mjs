@@ -78,6 +78,12 @@ const models = [
 const modelDir = join(pub, "models");
 ensure(modelDir);
 
+// Arabic PP-OCRv5 recogniser is converted on Linux (scripts/convert_arabic_rec.sh)
+// and committed, so it is not fetched here.
+if (!existsSync(join(modelDir, "PP-OCRv5_ar_rec.tar"))) {
+  console.warn("assets: PP-OCRv5_ar_rec.tar missing (run scripts/convert_arabic_rec.sh on Linux)");
+}
+
 function tarHeader(name, size) {
   const buf = Buffer.alloc(512, 0);
   buf.write(name, 0, 100, "utf8");
