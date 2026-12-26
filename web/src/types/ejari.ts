@@ -78,7 +78,38 @@ export interface EjariContractDraft {
 
   // 2026 Compliance
   coOccupants: CoOccupant[];
+
+  // Termination of a prior Ejari on the same unit (drives the second ETL file)
+  needsTermination: boolean;
+  termination: TerminationDetails;
+
+  // DLD identifiers that the create template expects but the packet may not carry
+  ownerNumber?: string;
+  propertyRentApprovalNumber?: string;
+  propertyReferenceNumber?: string;
+  tenantNumber?: string;
 }
+
+export interface TerminationDetails {
+  contractNumber: string;      // prior Ejari contract number being cancelled
+  pmsReferenceNumber: string;  // PMS reference of that contract
+  tenantNumber: string;        // tenant number as registered
+  terminationReason: string;   // one of TERMINATION_REASONS
+  reasonDescription: string;   // free text, required when reason is "Others"
+  terminationDate: string;     // YYYY-MM-DD
+}
+
+export type FieldSource = 'manual' | 'ocr' | 'demo';
+
+/** Where each contract value came from. Absent entry means the field is empty. */
+export interface FieldProvenance {
+  source: FieldSource;
+  doc?: string;
+  page?: number;
+  confidence?: number;
+}
+
+export type ProvenanceMap = Record<string, FieldProvenance>;
 
 export interface ValidationReport {
   isValidForExport: boolean;

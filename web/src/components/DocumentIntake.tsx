@@ -33,10 +33,29 @@ const TYPE_LABEL: Record<string, string> = {
   UNKNOWN: "Unknown",
 };
 
+export interface ApplyMeta {
+  keys: string[];
+  fields: string[];
+  doc?: string;
+  page?: number;
+  confidence: Record<string, number>;
+}
+
+/** Which extracted keys may write to which contract field. Nothing else is auto-filled. */
+const APPLY_MAP: Record<string, { field: keyof EjariContractDraft; numeric?: boolean }> = {
+  emirates_id: { field: "tenantEmiratesId" },
+  passport_no: { field: "tenantPassportNumber" },
+  mrz_line2: { field: "tenantMrzLine2" },
+  start_date: { field: "startDate" },
+  end_date: { field: "endDate" },
+  rent_amount: { field: "annualRent", numeric: true },
+  expiry_date: { field: "tenantEmiratesIdExpiry" },
+};
+
 export default function DocumentIntake({
   onApply,
 }: {
-  onApply: (patch: Partial<EjariContractDraft>) => void;
+  onApply: (patch: Partial<EjariContractDraft>, meta: ApplyMeta) => void;
 }) {
   const [results, setResults] = useState<FileResult[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,27 +106,10 @@ export default function DocumentIntake({
     setBusy(null);
   }, [engine]);
 
-  const applyPage = (page: PageResult) => {
-    const get = (k: string) => page.doc.fields.find((f) => f.key === k)?.value ?? "";
-    const patch: Partial<EjariContractDraft> = {};
-    const eid = get("emirates_id");
-    const passport = get("passport_no");
-    const mrz2 = get("mrz_line2");
-    const start = get("start_date");
-    const end = get("end_date");
-    if (eid) patch.tenantEmiratesId = eid;
-    if (passport) patch.tenantPassportNumber = passport;
-    if (mrz2) patch.tenantMrzLine2 = mrz2;
-    if (start) patch.startDate = start;
-    if (end) patch.endDate = end;
-    if (Object.keys(patch).length === 0) return;
-    onApply(patch);
-  };
-
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Documents (OCR runs in this tab)</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">This lease · documents</h2>
         <span className="flex items-center gap-1 text-xs text-emerald-700">
           <ShieldCheck size={14} /> Files never leave this browser
         </span>
@@ -119,8 +121,11 @@ export default function DocumentIntake({
 
       <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center hover:border-slate-400">
         <FileText size={22} className="text-slate-400" />
-        <span className="mt-2 text-sm font-medium text-slate-700">Drop passports, Emirates IDs, visas, contracts or PDFs</span>
-        <span className="mt-1 text-xs text-slate-500">Engine and models load from this site once, then stay cached. Inbound only, no uploads</span>
+        <span className="mt-2 text-sm font-medium text-slate-700">Add every file for one lease: contract, passport, Emirates ID, visa, cheques</span>
+        <span className="mt-1 text-xs text-slate-500">
+          Select or drop several files at once, and add more later. Everything here belongs to the lease
+          currently open. Engine and models cache after first load. Inbound only, no uploads
+        </span>
         <input
           type="file"
           className="hidden"
@@ -222,20 +227,97 @@ export default function DocumentIntake({
                       </tbody>
                     </table>
                   )}
-                  {p.doc.fields.length > 0 && (
-                    <button
-                      onClick={() => applyPage(p)}
-                      className="mt-2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
-                    >
-                      Use in contract draft
-                    </button>
-                  )}
+                  <ApplyFieldPicker page={p} docName={file.name} onApply={onApply} />
                 </div>
               </div>
             ))}
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function ApplyFieldPicker({
+  page, docName, onApply,
+}: {
+  page: PageResult;
+  docName: string;
+  onApply: (patch: Partial<EjariContractDraft>, meta: ApplyMeta) => void;
+}) {
+  const mapped = page.doc.fields.filter((f) => APPLY_MAP[f.key]);
+  const [selected, setSelected] = useState<string[]>(mapped.map((f) => f.key));
+  const [result, setResult] = useState<string>("");
+
+  if (mapped.length === 0) {
+    const found = page.doc.fields.map((f) => f.label).join(", ");
+    return (
+      <p className="mt-2 text-[11px] text-slate-500">
+        Nothing on this page writes to the contract.
+        {found ? ` Detected fields: ${found}.` : " No fields matched a contract pattern."}
+      </p>
+    );
+  }
+
+  const apply = () => {
+    const patch: Partial<EjariContractDraft> = {};
+    const confidence: Record<string, number> = {};
+    const appliedLabels: string[] = [];
+    for (const f of mapped) {
+      if (!selected.includes(f.key)) continue;
+      const target = APPLY_MAP[f.key];
+      const value = target.numeric ? (Number(f.value.replace(/[^0-9.]/g, "")) || 0) : f.value;
+      (patch as Record<string, unknown>)[target.field as string] = value;
+      confidence[f.key] = f.confidence;
+      appliedLabels.push(`${f.label} = ${f.value}`);
+    }
+    if (appliedLabels.length === 0) {
+      setResult("Nothing selected.");
+      return;
+    }
+    onApply(patch, {
+      keys: selected,
+      fields: selected.map((k) => APPLY_MAP[k].field as string),
+      doc: docName,
+      page: page.doc.page,
+      confidence,
+    });
+    setResult(`Applied ${appliedLabels.length}: ${appliedLabels.join("; ")}`);
+  };
+
+  return (
+    <div className="mt-2 rounded-md border border-slate-200 bg-slate-50 p-2">
+      <p className="mb-1 text-[11px] font-medium text-slate-600">Use in contract draft</p>
+      <ul className="space-y-1">
+        {mapped.map((f) => (
+          <li key={f.key}>
+            <label className="flex items-start gap-2 text-[11px] text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={selected.includes(f.key)}
+                onChange={(e) =>
+                  setSelected((s) => (e.target.checked ? [...s, f.key] : s.filter((k) => k !== f.key)))
+                }
+              />
+              <span>
+                <span className="font-medium">{f.label}</span>
+                <span className="font-mono"> {f.value}</span>
+                <span className="text-slate-500"> · {Math.round(f.confidence * 100)}%</span>
+                {f.needsReview && <span className="text-amber-700"> · check</span>}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <button
+        onClick={apply}
+        disabled={selected.length === 0}
+        className="mt-2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white enabled:hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+      >
+        Apply {selected.length} field{selected.length === 1 ? "" : "s"}
+      </button>
+      {result && <p className="mt-1 text-[11px] text-emerald-700">{result}</p>}
     </div>
   );
 }
