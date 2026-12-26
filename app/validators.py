@@ -244,6 +244,63 @@ def _lookups(r: ContractRecord) -> Iterable[Finding]:
                       [_ev("input_row", "Shell and Core", r.shell_core)])
 
 
+def _norm_value(v: str) -> str:
+    v = (v or "").strip().lower()
+    v = re.sub(r"[^a-z0-9]+", " ", v)
+    return re.sub(r"\s+", " ", v).strip()
+
+
+def _closest(value: str, options: Iterable[str]) -> tuple[str | None, int]:
+    """Deterministic nearest value by edit distance. No auto-correction, only a hint."""
+    from difflib import SequenceMatcher
+
+    v = _norm_value(value)
+    best: tuple[str | None, int] = (None, 10**6)
+    for raw in sorted(options):
+        r = _norm_value(raw)
+        if not r:
+            continue
+        ratio = SequenceMatcher(None, v, r).ratio()
+        dist = round((1.0 - ratio) * max(len(v), len(r)))
+        if dist < best[1]:
+            best = (raw, dist)
+    return best
+
+
+def _dld_list_checks(r: ContractRecord) -> Iterable[Finding]:
+    """Community, property type, sub type and floor against the official template lists.
+
+    LK-06..LK-09. Exact match passes silently; a near match is WARN with the closest
+    listed value; anything else is FAIL. Values are never rewritten.
+    """
+    lk = lookups()
+    checks = (
+        ("LK-06", "Community", r.community, "communities"),
+        ("LK-07", "Property Type", r.property_type, "property_types"),
+        ("LK-08", "Property Sub Type", r.property_subtype, "property_subtypes"),
+        ("LK-09", "Floor", r.floor_level, "floors"),
+    )
+    for rule_id, label, raw, key in checks:
+        value = (raw or "").strip()
+        if not value:
+            continue
+        options = lk[key]
+        if value in options:
+            continue
+        suggestion, dist = _closest(value, options)
+        near = dist <= 2
+        msg = f"{label} '{value}' is not a listed DLD value"
+        if suggestion:
+            msg += f" (closest: '{suggestion}')"
+        yield Finding(
+            rule_id,
+            Severity.WARN if near else Severity.FAIL,
+            msg,
+            [_ev("input_row", label, value)],
+            llm_note=suggestion,
+        )
+
+
 def _required(r: ContractRecord) -> Iterable[Finding]:
     if not (r.owner_no or r.trade_lic_no or r.passport_no):
         yield Finding("REQ-01", Severity.FAIL,
@@ -454,6 +511,7 @@ def validate(r: ContractRecord, today: date | None = None) -> list[Finding]:
     findings.extend(_contact(r))
     findings.extend(_dates_money(r, today))
     findings.extend(_lookups(r))
+    findings.extend(_dld_list_checks(r))
     findings.extend(_required(r))
     findings.extend(_dewa(r))
     findings.extend(_mrz(r))

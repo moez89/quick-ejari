@@ -95,6 +95,10 @@ class ContractRecord:
     dewa_premises_no: str = ""
     building_name: str = ""
     location: str = ""
+    community: str = ""
+    property_type: str = ""
+    property_subtype: str = ""
+    floor_level: str = ""
     # --- 2026 compliance fields (blueprint section 2/7.6; all optional) ---
     installments: str = ""       # pipe-separated amounts, e.g. "30000|30000"
     property_status: str = ""    # Approved | Pending | Rejected | Blocked | ...
