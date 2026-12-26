@@ -32,6 +32,13 @@ export interface EjariContractDraft {
   // Property & Utility
   dewaPremiseNumber: string;
   titleDeedNumber: string;
+
+  // DLD template value lists (checked against the official template)
+  community: string;
+  propertyType: string;
+  propertySubType: string;
+  floorLevel: string;
+  tenantCountry: string;
   propertyStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'BLOCKED' | 'APPROVAL_NOT_REQUESTED';
   hasPriorActiveEjari: boolean;
   priorEjariCancelled: boolean;

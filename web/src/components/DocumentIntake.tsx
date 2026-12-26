@@ -13,6 +13,7 @@ interface PageResult {
   width: number;
   height: number;
   lines: OcrLine[];
+  ms?: number;
 }
 
 interface FileResult {
@@ -71,6 +72,7 @@ export default function DocumentIntake({
                 width: p.width,
                 height: p.height,
                 lines: p.lines,
+                ms: p.ms,
               });
               publish(entry);
             },
@@ -162,6 +164,7 @@ export default function DocumentIntake({
                     </span>
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
                       page {p.doc.page} · {p.doc.lineCount} lines · mean {p.doc.meanScore.toFixed(2)}
+                      {p.ms ? ` · ${(p.ms / 1000).toFixed(2)} s` : ''}
                     </span>
                   </div>
                   <div className="relative inline-block max-w-full overflow-hidden rounded border border-slate-200">

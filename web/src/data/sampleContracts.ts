@@ -3,6 +3,11 @@ import { EjariContractDraft } from '../types/ejari';
 export const SAMPLE_VALID_CONTRACT: EjariContractDraft = {
   dewaPremiseNumber: '039-31234-5',
   titleDeedNumber: 'TD-2026-88412',
+  community: 'AL BARSHA SOUTH FOURTH',
+  propertyType: 'Building',
+  propertySubType: '2 bed rooms+hall',
+  floorLevel: '3.0',
+  tenantCountry: 'Emirates',
   propertyStatus: 'APPROVED',
   hasPriorActiveEjari: true,
   priorEjariCancelled: true,
@@ -38,6 +43,7 @@ export const SAMPLE_VALID_CONTRACT: EjariContractDraft = {
 export const SAMPLE_FAILING_CONTRACT: EjariContractDraft = {
   ...SAMPLE_VALID_CONTRACT,
   dewaPremiseNumber: '2006114824', // 10-digit Account/BP number (must reject)
+  community: 'AL BARSHA SOTH FOURTH', // deliberate typo, must raise LOOKUP-01
   priorEjariCancelled: false,
   ownerNameTitleDeed: 'Al Noor Holdings LLC',
   declaredPaymentCount: 4,

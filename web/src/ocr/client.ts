@@ -11,6 +11,7 @@ export interface WorkerPage {
   height: number;
   lines: OcrLine[];
   doc: ExtractedDoc;
+  ms: number;
 }
 
 type Msg =
@@ -48,7 +49,9 @@ export function processFile(
         hooks.onProgress?.(m.index, m.total);
         chain = chain
           .then(async () => {
+            const t0 = performance.now();
             const lines = await engine.ocr(m.blob);
+            const ms = Math.round(performance.now() - t0);
             const doc = extractDoc(lines, m.page);
             hooks.onPage({
               page: m.page,
@@ -59,6 +62,7 @@ export function processFile(
               height: m.height,
               lines,
               doc,
+              ms,
             });
           })
           .catch((e) => finish(e instanceof Error ? e : new Error(String(e))));
