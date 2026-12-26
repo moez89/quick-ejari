@@ -33,3 +33,8 @@ Thumbs.db
 # web demo
 web/node_modules/
 web/dist/
+
+# generated OCR/PDF runtime assets (see web/scripts/fetch-assets.mjs)
+web/public/ort/
+web/public/wasm/
+web/public/models/*.tar
