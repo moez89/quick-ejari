@@ -4,6 +4,7 @@ import { validateContract } from './validators';
 import { exportValidatedWorkbook } from './exporters/excelExporter';
 import { SAMPLE_VALID_CONTRACT, SAMPLE_FAILING_CONTRACT } from './data/sampleContracts';
 import ContractForm from './components/ContractForm';
+import DocumentIntake from './components/DocumentIntake';
 import ValidationReport from './components/ValidationReport';
 import { FileDown, Lock } from 'lucide-react';
 
@@ -47,7 +48,9 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+        <DocumentIntake onApply={patch} />
+        <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Contract draft</h2>
           <ContractForm contract={contract} onChange={patch} />
@@ -68,6 +71,7 @@ export default function App() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Validation report</h2>
           <ValidationReport report={report} />
         </section>
+        </div>
       </main>
 
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-slate-400">

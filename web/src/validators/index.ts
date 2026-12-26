@@ -6,13 +6,15 @@ import {
   EJARI_FEE_TRUSTEE_AED
 } from './financials';
 import { validateParityAndCompliance } from './parity';
+import { validateLookups } from './lookups';
 
 export function validateContract(contract: EjariContractDraft): ValidationReport {
   const dewa = validateDewaPremise(contract.dewaPremiseNumber);
   const fin = validateFinancials(contract);
   const parityIssues = validateParityAndCompliance(contract);
+  const lookupIssues = validateLookups(contract);
 
-  const all = [...dewa.issues, ...fin.issues, ...parityIssues];
+  const all = [...dewa.issues, ...fin.issues, ...parityIssues, ...lookupIssues];
   const errors = all.filter((i) => i.severity === 'ERROR');
   const warnings = all.filter((i) => i.severity === 'WARNING');
   const info = all.filter((i) => i.severity === 'INFO');

@@ -1,4 +1,7 @@
 import { EjariContractDraft } from '../types/ejari';
+import { lookupOptions, LOOKUP_COUNTS } from '../validators/lookups';
+
+const OPTS = lookupOptions();
 
 function Field({
   label, value, onChange, type = 'text',
@@ -12,6 +15,26 @@ function Field({
         value={String(value)}
         onChange={(e) => onChange(e.target.value)}
       />
+    </label>
+  );
+}
+
+function ListField({
+  label, value, onChange, options,
+}: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+  const id = `dl-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium text-slate-600">{label}</span>
+      <input
+        list={id}
+        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <datalist id={id}>
+        {options.map((o) => <option key={o} value={o} />)}
+      </datalist>
     </label>
   );
 }
@@ -65,6 +88,27 @@ export default function ContractForm({
           ))}
         </select>
       </label>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+          DLD template values ({LOOKUP_COUNTS.communities} communities, {LOOKUP_COUNTS.nationalities} nationalities)
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ListField label="Community" value={contract.community}
+            onChange={(v) => onChange({ community: v })} options={OPTS.communities} />
+          <ListField label="Nationality" value={contract.tenantCountry}
+            onChange={(v) => onChange({ tenantCountry: v })} options={OPTS.nationalities} />
+          <ListField label="Property type" value={contract.propertyType}
+            onChange={(v) => onChange({ propertyType: v })} options={OPTS.propertyTypes} />
+          <ListField label="Property sub type" value={contract.propertySubType}
+            onChange={(v) => onChange({ propertySubType: v })} options={OPTS.propertySubTypes} />
+          <ListField label="Floor" value={contract.floorLevel}
+            onChange={(v) => onChange({ floorLevel: v })} options={OPTS.floors} />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Suggestions come from the official template DATA sheet. Values are never auto-corrected, mismatches are reported.
+        </p>
+      </div>
     </div>
   );
 }
