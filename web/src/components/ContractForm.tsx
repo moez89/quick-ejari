@@ -23,22 +23,22 @@ export default function ContractForm({
     <div className="space-y-3">
       <Field label="DEWA Premise Number" value={contract.dewaPremiseNumber}
         onChange={(v) => onChange({ dewaPremiseNumber: v })} />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         <Field label="Start date" type="date" value={contract.startDate}
           onChange={(v) => onChange({ startDate: v })} />
         <Field label="End date" type="date" value={contract.endDate}
           onChange={(v) => onChange({ endDate: v })} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         <Field label="Annual rent (AED)" type="number" value={contract.annualRent}
           onChange={(v) => onChange({ annualRent: Number(v) })} />
         <Field label="Contract value (AED)" type="number" value={contract.actualContractValue}
           onChange={(v) => onChange({ actualContractValue: Number(v) })} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <Field label="Declared payments" type="number" value={contract.declaredPaymentCount}
           onChange={(v) => onChange({ declaredPaymentCount: Number(v) })} />
-        <Field label="Installment amounts (comma-separated)"
+        <Field label="Installments (comma-separated)"
           value={contract.installments.map((i) => i.amount).join(', ')}
           onChange={(v) => onChange({
             installments: v.split(',').map((s) => s.trim()).filter(Boolean).map((s, idx) => ({
