@@ -1,0 +1,24 @@
+name: convert-arabic-rec
+
+# Converts medyas/arabic_PP-OCRv5_mobile_rec to ONNX on Linux, because paddle2onnx
+# cannot run on the Windows dev host (see scripts/convert_arabic_rec.sh).
+# Manual only: the output is a build artifact, not a committed binary.
+on:
+  workflow_dispatch:
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Convert and package
+        run: bash scripts/convert_arabic_rec.sh
+      - name: Upload tar
+        uses: actions/upload-artifact@v4
+        with:
+          name: PP-OCRv5_ar_rec
+          path: web/public/models/PP-OCRv5_ar_rec.tar
+          if-no-files-found: error
