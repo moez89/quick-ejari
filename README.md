@@ -57,6 +57,14 @@ python -m app.cli run <input.csv> --docs <stubs.json> --outdir out \
     --approve CONTRACT_REF=NAME-02
 ```
 
+## Browser demo (`web/`)
+
+Interactive zero-egress validator (Vite + React + TS + Tailwind), per the
+2026 blueprint: switch between valid/failing samples, edit fields, see
+grouped ERROR/WARNING/INFO with the READY FOR BULK UPLOAD / BLOCKED badge and
+download a staging `.xlsx` client-side. `cd web && npm install && npm test &&
+npm run dev`. Static build is Vercel-ready (no env vars, no server).
+
 ## Status
 
 Alpha (v0.1). Export + preview only; there is no submission automation.

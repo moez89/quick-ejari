@@ -3,6 +3,15 @@
 All notable changes to quick-ejari. Format based on Keep a Changelog;
 this project is alpha and not yet semver-stable.
 
+## [0.2.0a] - 2026-12-26
+
+- Added `web/`: zero-egress browser validator demo per the 2026 engineering
+  blueprint (Vite + React + TypeScript + Tailwind, Vitest suite, client-side
+  SheetJS staging export, two-column test workbench). CI gains a web job
+  (npm ci / vitest / vite build). Vercel deployment pending operator go-ahead.
+- Rule parity policy documented in web/README.md (same checks as the Python
+  engine, blueprint rule codes kept).
+
 ## [0.1.0a] - 2026-12-26
 
 Initial open-source scaffold.
