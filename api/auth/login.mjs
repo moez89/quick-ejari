@@ -55,9 +55,17 @@ export default async function handler(req, res) {
   }
   if (!matched) return reject("bad_code");
 
-  if (user.status !== "approved") {
-    await recordAttempt(email, req, true, "not_approved");
-    return fail(res, 403, user.status === "pending" ? "Your account is waiting for approval." : "This account is not active.");
+  if (user.status !== "approved" && user.status !== "trial") {
+    await recordAttempt(email, req, true, "not_active");
+    return fail(
+      res,
+      403,
+      user.status === "pending"
+        ? "Your account is waiting for approval."
+        : user.status === "suspended"
+          ? "This account is suspended."
+          : "This account is not active.",
+    );
   }
 
   await run("UPDATE users SET last_login_at = ? WHERE id = ?", [nowIso(), user.id]);
