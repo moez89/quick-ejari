@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Loader2, ShieldCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { processFile } from "../ocr/client";
+import { logRun } from "../telemetry";
 import type { OcrEngine } from "../ocr/types";
 import type { OcrLine } from "../ocr/types";
 import type { ExtractedDoc } from "../ocr/extract";
@@ -74,6 +75,7 @@ export default function DocumentIntake({
     for (const file of Array.from(files)) {
       setBusy(`Reading ${file.name}`);
       const entry: FileResult = { name: file.name, size: file.size, pages: [] };
+      const startedAt = performance.now();
       try {
         await processFile(
           file,
@@ -100,9 +102,22 @@ export default function DocumentIntake({
         entry.error = err instanceof Error ? err.message : String(err);
       }
       publish(entry);
+      // Local models run in this tab, so only the browser can report timing.
+      // The dashboard labels these rows as client asserted, not server measured.
+      // Counts only: the file name and its contents never leave the page.
+      void logRun({
+        provider: 'local',
+        model,
+        source: 'client_asserted',
+        pages: entry.pages.length,
+        bytes: file.size,
+        durationMs: Math.round(performance.now() - startedAt),
+        status: entry.error ? 'error' : 'ok',
+        errorCode: entry.error ? 'LOCAL_OCR_FAILED' : undefined,
+      });
     }
     setBusy(null);
-  }, [engine]);
+  }, [engine, model]);
 
   const isCloud = modelOption(model).cloud === true;
 

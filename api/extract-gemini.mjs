@@ -6,6 +6,9 @@
 // own handling of API requests is governed by their terms, not by us; we say so
 // in the UI rather than promising a deletion we do not control.
 
+import { requireApproved } from "./_lib/auth.mjs";
+import { nowIso, run as dbRun } from "./_lib/store.mjs";
+
 const MODEL = "gemini-3-flash-preview";
 const FALLBACK_MODEL = "gemini-2.5-flash";
 const MAX_PAGES = 8;
@@ -202,6 +205,10 @@ export default async function handler(req, res) {
     res.status(405).json({ error: "POST only" });
     return;
   }
+  // A session is now the real gate on a paid provider call. The origin check and
+  // rate cap below stay as defence in depth.
+  const user = await requireApproved(req, res);
+  if (!user) return;
   if (!sameOrigin(req)) {
     res.status(403).json({ error: "This endpoint only accepts requests from the app itself." });
     return;
@@ -214,10 +221,64 @@ export default async function handler(req, res) {
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { res.status(400).json({ error: "invalid JSON" }); return; }
   }
+  const pages = Array.isArray(body?.pages) ? body.pages : [];
+  const bytes = pages.reduce((sum, p) => sum + (typeof p?.dataB64 === "string" ? p.dataB64.length : 0), 0);
+  const startedAt = Date.now();
   try {
     const result = await extractPages({ pages: body?.pages });
+    const usage = result?._meta?.usage ?? {};
     res.status(200).json(result);
+    void recordRun(user.id, {
+      provider: "cloud:gemini",
+      model: result?._meta?.model ?? "gemini",
+      pages: pages.length,
+      bytes,
+      durationMs: Date.now() - startedAt,
+      status: "ok",
+      inputTokens: usage.promptTokenCount ?? usage.input_tokens ?? null,
+      outputTokens: usage.candidatesTokenCount ?? usage.output_tokens ?? null,
+    });
   } catch (e) {
     res.status(e.status ?? 500).json({ error: String(e.message ?? e) });
+    void recordRun(user.id, {
+      provider: "cloud:gemini",
+      model: "gemini",
+      pages: pages.length,
+      bytes,
+      durationMs: Date.now() - startedAt,
+      status: "error",
+      errorCode: String(e.code ?? e.status ?? "GEMINI_ERROR").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40),
+    });
+  }
+}
+
+/**
+ * Telemetry is best effort: a failed insert must never turn a successful
+ * extraction into an error the operator sees.
+ */
+async function recordRun(userId, row) {
+  try {
+    await dbRun(
+      `INSERT INTO runs (id, user_id, created_at, provider, model, source, pages, bytes,
+                         duration_ms, status, error_code, input_tokens, output_tokens, exported)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0)`,
+      [
+        crypto.randomUUID().replace(/-/g, ""),
+        userId,
+        nowIso(),
+        row.provider,
+        row.model ? String(row.model).slice(0, 40) : null,
+        "server",
+        row.pages ?? null,
+        row.bytes ?? null,
+        row.durationMs ?? null,
+        row.status,
+        row.errorCode ?? null,
+        row.inputTokens ?? null,
+        row.outputTokens ?? null,
+      ],
+    );
+  } catch {
+    // ignore
   }
 }
