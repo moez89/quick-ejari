@@ -12,6 +12,44 @@ const MAX_PAGES = 8;
 const MAX_PAGE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 
+// While the deployment is still reachable without a login, do not let a stray
+// script spend the operator's provider quota. Same-origin only, and a coarse
+// per-instance cap. This is a brake, not authentication: the real gate is
+// deployment protection.
+const ALLOWED_HOST = /^(quick-ejari(-[a-z0-9-]+)?\.vercel\.app|localhost)(:\d+)?$/;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const RATE_MAX = 20;
+const hits = new Map();
+
+function hostOf(value) {
+  if (!value) return "";
+  try {
+    return new URL(value).host;
+  } catch {
+    return "";
+  }
+}
+
+function sameOrigin(req) {
+  const origin = req.headers?.origin;
+  if (origin) return ALLOWED_HOST.test(hostOf(origin));
+  const referer = req.headers?.referer;
+  if (referer) return ALLOWED_HOST.test(hostOf(referer));
+  return false;
+}
+
+function rateLimited(req) {
+  const ip = (req.headers?.["x-forwarded-for"] ?? "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 500) {
+    for (const [k, v] of hits) if (v.every((t) => now - t > RATE_WINDOW_MS)) hits.delete(k);
+  }
+  return recent.length > RATE_MAX;
+}
+
 const FIELD_SPEC = `
 Return only values that are literally printed on the supplied pages.
 If a value is absent, return null for it. Never guess, never infer a value from
@@ -162,6 +200,14 @@ export async function extractPages({ pages, key = process.env.GEMINI_API_KEY }) 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "POST only" });
+    return;
+  }
+  if (!sameOrigin(req)) {
+    res.status(403).json({ error: "This endpoint only accepts requests from the app itself." });
+    return;
+  }
+  if (rateLimited(req)) {
+    res.status(429).json({ error: "Too many extraction requests from this address. Try again later." });
     return;
   }
   let body = req.body;
