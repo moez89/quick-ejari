@@ -32,9 +32,27 @@ export default async function handler(req, res) {
   if (invite.used_at) return fail(res, 400, "That invite link has already been used.");
   if (new Date(invite.expires_at).getTime() < Date.now()) return fail(res, 400, "That invite link has expired.");
 
-  const user = await queryOne("SELECT id, email, status, totp_secret, totp_enrolled_at FROM users WHERE email = ?", [
+  let user = await queryOne("SELECT id, email, status, totp_secret, totp_enrolled_at FROM users WHERE email = ?", [
     invite.email,
   ]);
+
+  // A self signup link carries the address, and the account only exists once the
+  // holder opens the link. Typing an address creates nothing.
+  if (!user && invite.purpose === "signup") {
+    const id = crypto.randomUUID().replace(/-/g, "");
+    const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim().slice(0, 60) || null;
+    await run("INSERT INTO users (id, email, status, created_at, signup_ip) VALUES (?,?,?,?,?)", [
+      id,
+      invite.email,
+      "trial",
+      nowIso(),
+      ip,
+    ]);
+    await logEvent(id, "info", "SIGNUP_TRIAL", "self signup confirmed the address and created a trial account");
+    user = await queryOne("SELECT id, email, status, totp_secret, totp_enrolled_at FROM users WHERE email = ?", [
+      invite.email,
+    ]);
+  }
   if (!user) return fail(res, 400, "That invite link is not valid.");
 
   if (action === "start") {

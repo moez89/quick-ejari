@@ -9,10 +9,10 @@
  * The response never reveals whether the address already had an account, so this
  * endpoint cannot be used to enumerate users.
  */
-import { fail, logEvent, ok, recordAttempt, tooManyAttempts } from "../_lib/auth.mjs";
+import { fail, ok, recordAttempt, tooManyAttempts } from "../_lib/auth.mjs";
 import { mailConfigured, sendMail } from "../_lib/mail.mjs";
 import { randomToken, readBody, sha256 } from "../_lib/security.mjs";
-import { nowIso, queryOne, run } from "../_lib/store.mjs";
+import { queryOne, run } from "../_lib/store.mjs";
 
 const LINK_TTL_MINUTES = 30;
 
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     return fail(res, 429, "Too many attempts for this address. Try again in half an hour.");
   }
 
-  const existing = await queryOne("SELECT id, status FROM users WHERE email = ?", [email]);
+  let existing = await queryOne("SELECT id, status FROM users WHERE email = ?", [email]);
 
   // A suspended account gets the same neutral answer and no mail, so suspension
   // cannot be probed either.
@@ -46,17 +46,9 @@ export default async function handler(req, res) {
     return ok(res, { mailConfigured: mailConfigured() });
   }
 
-  let userId = existing?.id;
-  if (!userId) {
-    userId = crypto.randomUUID().replace(/-/g, "");
-    const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim().slice(0, 60) || null;
-    await run(
-      "INSERT INTO users (id, email, status, created_at, signup_ip) VALUES (?,?,?,?,?)",
-      [userId, email, "trial", nowIso(), ip],
-    );
-    await logEvent(userId, "info", "SIGNUP_TRIAL", "self signup created a trial account");
-  }
-
+  // No account row yet. The address is carried on the link, and the account is
+  // only created when the holder proves they can open it. Typing someone else's
+  // address therefore creates nothing.
   const token = randomToken();
   const expiresAt = new Date(Date.now() + LINK_TTL_MINUTES * 60_000).toISOString();
   await run(
