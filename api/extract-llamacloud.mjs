@@ -170,7 +170,7 @@ export default async function handler(req, res) {
   // handler ran. The browser packs requests to this same budget.
   const requestChars = pages.reduce((sum, p) => sum + String(p?.dataB64 ?? "").length, 0);
   if (requestChars > MAX_REQUEST_BYTES) {
-    const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
+    const mb = (n) => `${(n / 1_000_000).toFixed(1)} MB`;
     return fail(
       res,
       413,
