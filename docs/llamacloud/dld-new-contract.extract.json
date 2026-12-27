@@ -1,0 +1,1757 @@
+{
+  "config_version": "1.0.0",
+  "name": "dld-new-contract",
+  "description": "LlamaCloud Extract configuration for one row of the DLD bulk new-contract workbook, extracted from a full lease packet (unified Ejari contract, passport, Emirates ID and supporting documents).",
+  "document_class": "new_tenancy",
+  "target_template": {
+    "file": "create_contract_template-v2.xls",
+    "sheet": "Sheet1",
+    "columns": 34,
+    "header_row_excel": 5,
+    "first_data_row_excel": 7,
+    "key_columns": "SN, then Owner No. through Move-Out Contract Number as supplied at runtime"
+  },
+  "field_count": 38,
+  "template_columns_covered": 29,
+  "template_columns_derived_at_export": [
+    "SN (A), assigned by the exporter at write time",
+    "Nationality Code (I), from Countries to Nationality Code in LookupValues",
+    "License Issuer Code (M), from Issuer to IssuerCode in LookupValues",
+    "License State Code (P), from License State (Initial Approval 0, License 1)",
+    "Code (AE), the Shell and Core code, Yes 1 and No 0"
+  ],
+  "template_columns_out_of_scope": [],
+  "llamacloud": {
+    "extraction_target": "per_doc",
+    "tier": "turbo",
+    "parse_tier": "fast",
+    "citation_options": {
+      "enabled": true
+    },
+    "system_prompt": "You extract one Dubai tenancy registration record from a lease packet. The packet is the set of PDFs belonging to one tenancy and may contain the unified Ejari tenancy contract, passport scans, Emirates ID scans, a title deed, a trade licence, a rent approval and DEWA move-in or move-out papers. Read the whole packet as one record. A value may sit on any page of any document, and the same fact may appear in more than one place.\n\nReturn every field in the schema, as a per-field envelope with value, evidence, source_document, page and confidence.\n\nGround rules, in order of precedence:\n\n1. Null beats a guess. If a value is not literally printed in the packet, return value null and leave evidence, source_document, page and confidence null. Never return a placeholder, an empty string, a zero, today's date, a dash, N/A, or a value carried over from a different field.\n2. One printed field, one value. Copy a value from the printed field that the document labels for it. Do not assemble a value from two fields, do not concatenate, and do not complete a partly printed value.\n3. Never normalise digits. Keep Arabic-Indic digits, grouping separators and spacing exactly as printed. The single exception is a date, which must be returned as ISO 8601 YYYY-MM-DD after reading the printed form; quote the printed date verbatim in evidence so a human can check the conversion.\n4. Never expand an abbreviation. If the document prints an abbreviation, return the abbreviation.\n5. Dates are ISO 8601 (YYYY-MM-DD) or null. Do not return dd-mmm-yyyy anywhere; the exporter formats for DLD.\n6. No transliteration. A Latin-script field is null when the packet prints the name in Arabic only, and the other way round. Never move a name between scripts, and never copy a lessor, agent, witness or building name into a tenant field.\n7. Cross-document conflict: when two documents print different values for one field, return the value from the document that has authority for that field, that is identity fields from the identity document and contract fields from the signed contract, and record the conflicting value in evidence. Never merge or average two values.\n8. Confidence is per field and is your own certainty for that field alone. Drop to 0.5 or below for handwriting, stamps, rotated scans, or a value you matched across two pages. Do not raise confidence because a neighbouring field was easy.\n9. A status or code that DLD derives from another column is not an extraction field. Do not return a nationality code, an issuer code, a licence state code or a shell and core code; the exporter derives those from the DLD lookup sheets.\n10. If the packet contains documents for two different tenancies, extract the tenancy the contract governs and say so in the evidence of the contract-level fields.\n\nReturn JSON only, matching the schema exactly.",
+    "field_prompts": {
+      "tenant.tenant_name_en": "Copy from the Tenant's Name field of the contract, or from the Latin-script name on the passport or the front of the Emirates ID. Do not use the Lessor's Name field, even where the lessor and the tenant are the same person.",
+      "tenant.tenant_name_ar": "Only an Arabic-script field. If the only Arabic script on the page is the printed heading or the terms and conditions, return null.",
+      "tenant.nationality": "Copy the nationality word from the passport or the Emirates ID, not the country of issue of the visa and not the country of the phone code. For a company tenant, return null here and fill the trade licence fields instead.",
+      "tenant.date_of_birth": "The date labelled Date of Birth, or the date in the birth date position of the Emirates ID. A passport place of birth is not a date.",
+      "tenant.mobile_no": "The Tenant's Phone or Mobile field of the contract, or the mobile printed on the Emirates ID application slip. Prefer the contract value where both exist.",
+      "identity.emirates_id": "The 15-digit number printed on the front of the Emirates ID card. Return it in the printed grouping and do not fill it from the visa number or the file number.",
+      "identity.passport_no": "The passport number field of the machine readable zone or the top right of the data page. Do not use the personal number, the national ID or the previous passport number.",
+      "lease.start_date": "The Contract Period From date. Where several dates sit next to the signature block, ignore them unless they are the only dates printed.",
+      "lease.end_date": "The Contract Period To date. Where the contract states a duration in words and a date, take the date and quote both in evidence.",
+      "lease.count_of_payments": "The number of cheques or instalments, as an integer, only where the contract or the payment schedule states the count. If the schedule lists amounts but no count, count the dated instalment rows and quote them in evidence.",
+      "lease.rent_amount": "The Annual Rent field, as a number without a currency marker or thousands separator. Where the contract value and the annual rent differ, the annual rent wins.",
+      "lease.shell_and_core": "Answer only from an explicit statement about the finishing of the property. A furnished or semi-furnished statement is not an answer; return null and quote the statement.",
+      "lease.contract_reference_number": "The reference the contract itself prints for this tenancy, typically in the header or a reference box. Not the Ejari contract number and not the DEWA premises number.",
+      "lease.move_out_contract_number": "Only from a DEWA move-out, clearance or final bill document. Null where the packet holds no such document.",
+      "property.dewa_premise_number": "The Premises No. (DEWA) field of the unified contract, nine digits. A ten-digit number is an account and must not be returned as the premises number.",
+      "property.property_reference_number": "The Property No. field of the unified contract, or the reference the document labels as the property reference. Do not merge the plot number with the unit number.",
+      "property.community": "The Location field of the unified contract, or the community named on the title deed. Keep the document's own spelling and do not add Dubai.",
+      "property.floor": "The floor as printed, including words. Do not convert Ground to 0 or Mezzanine to a number.",
+      "property.owner_number": "The owner number from the title deed or the contract header. Null where only the owner name is printed; an owner name is not an owner number.",
+      "licence.trade_licence_no": "The tenant company trade licence number. Never the lessor's licence and never the management company's licence, even where the operator manages the unit."
+    }
+  },
+  "data_schema": {
+    "type": "object",
+    "description": "One row of the DLD bulk workbook per tenancy. Every leaf is nullable and every leaf is a per-field envelope: value, evidence, source_document, page, confidence. Per-field envelope. `value` holds the extracted value; `evidence` quotes the printed text it came from; `source_document` and `page` locate that text; `confidence` records the extractor's own certainty for this field alone.",
+    "properties": {
+      "tenant": {
+        "type": "object",
+        "description": "Tenant fields. DLD columns E through U, taken from the lease and the identity documents.",
+        "properties": {
+          "tenant_name_en": {
+            "type": "object",
+            "description": "DLD column E, Tenant Name (EN). The tenant name in Latin script, exactly as the lease or the identity document prints it, character for character. If the packet prints the tenant name in Arabic only, return null; do not transliterate and do not reconstruct the Latin spelling from the Arabic. Never copy the lessor, the agent, a witness or a building name into this field.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "tenant_name_ar": {
+            "type": "object",
+            "description": "DLD column F, Tenant Name (AR). The tenant name in Arabic script, exactly as printed. If no Arabic-script tenant name is printed anywhere in the packet, return null; do not write the Latin name in Arabic characters and do not take the Arabic name of the lessor.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "tenant_number": {
+            "type": "object",
+            "description": "DLD column G, Tenant Number. The DLD tenant registration number, printed on a prior Ejari certificate or in the contract header. Null unless that number is physically printed; it is not derived from the Emirates ID or the contract number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "nationality": {
+            "type": "object",
+            "description": "DLD column H, Nationality. The nationality exactly as the passport or the front of the Emirates ID states it, in the spelling used there. Do not translate it, do not replace it with the passport issuing country unless the document itself uses that as the nationality, and do not pick a value from the DLD dropdown here: mapping to the DLD list happens at export and is reported as a lookup result, not an extraction result.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "date_of_birth": {
+            "type": "object",
+            "description": "DLD column U, Date of Birth. Date of birth printed on the passport data page or on the front of the Emirates ID. ISO 8601. Where both documents print it, prefer the Emirates ID and note the passport value in the evidence if they differ.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "mobile_no": {
+            "type": "object",
+            "description": "DLD column Q, Mobile No. Tenant mobile number exactly as printed, keeping the country code if present and any spaces or dashes. Do not strip a leading zero, do not insert one, and do not reformat to E.164. A lessor mobile or a company switchboard number is not a tenant mobile number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "email": {
+            "type": "object",
+            "description": "DLD column T, Email. Tenant email address exactly as printed, preserving case and dots. Do not repair an address that looks mistyped.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "po_box": {
+            "type": "object",
+            "description": "DLD column S, P.O. Box. P.O. Box number as printed, digits only as they appear. Do not add a country, an emirate or a postcode.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "visa_no": {
+            "type": "object",
+            "description": "DLD column R, Visa No. Residence visa or entry permit number, printed on the visa page or on the reverse of the Emirates ID. Null where the packet carries no visa page; a file number, an application number or the Emirates ID number is not a visa number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          }
+        }
+      },
+      "identity": {
+        "type": "object",
+        "description": "Identity document fields. DLD columns J, K and V, plus two supporting fields with no column.",
+        "properties": {
+          "emirates_id": {
+            "type": "object",
+            "description": "DLD column K, Emirates ID. The 15-digit Emirates ID number with its printed grouping preserved exactly (784-YYYY-NNNNNNN-D). Never add separators, never remove them, never pad a short number and never substitute the visa number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "eid_expiry_date": {
+            "type": "object",
+            "description": "DLD column V, EID Expiry Date. Expiry date printed on the front of the Emirates ID. ISO 8601. Do not use the passport expiry date here.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "passport_no": {
+            "type": "object",
+            "description": "DLD column J, Passport No. Passport number exactly as printed on the passport data page, preserving letters, digits and spacing. Never take the number of a visa, a national ID or an air ticket in the packet.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "passport_expiry_date": {
+            "type": "object",
+            "description": "Supporting field, no DLD column: used to check that the passport outlives the tenancy. Expiry date printed on the passport data page. ISO 8601.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "passport_issuing_country": {
+            "type": "object",
+            "description": "Supporting field, no DLD column: used to cross-check the nationality value. Issuing country or authority as printed on the passport data page.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          }
+        }
+      },
+      "lease": {
+        "type": "object",
+        "description": "Contract period, rent and move fields. DLD columns W through AH, plus the printed Ejari number for sequencing.",
+        "properties": {
+          "contract_number": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: used for the prior-Ejari sequencing check. The Ejari contract number printed on the contract being read. Null for a first registration, where no Ejari number exists yet.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "start_date": {
+            "type": "object",
+            "description": "DLD column W, Start Date. Start of the contract period, taken from the date labelled as the period start. ISO 8601. Do not use the contract signature date, the handover date or the date of this extraction.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "end_date": {
+            "type": "object",
+            "description": "DLD column X, End Date. End of the contract period, taken from the date labelled as the period end. ISO 8601.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "grace_start_date": {
+            "type": "object",
+            "description": "DLD column Y, Grace Starting Date. First day of the grace period, and only where the contract states a grace period in words or dates. ISO 8601. Never copy the start date or the end date into this field.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "grace_end_date": {
+            "type": "object",
+            "description": "DLD column Z, Grace Ending Date. Last day of the grace period, and only where the contract states one. ISO 8601.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "count_of_payments": {
+            "type": "object",
+            "description": "DLD column AA, Count of Payments. Number of rent instalments as an integer, and only where the contract states a count, for example four cheques or a payment schedule with four dated rows. Never derive it by dividing the rent by an instalment amount, and never infer it from the words of the payment mode alone.",
+            "properties": {
+              "value": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "rent_amount": {
+            "type": "object",
+            "description": "DLD column AB, Rent Amount. Annual rent as a number. Remove the currency marker and digit grouping separators, keep decimals exactly as printed, never round and never convert currency. Where the contract prints both a total contract value and an annual rent, take the annual rent.",
+            "properties": {
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "contract_reference_number": {
+            "type": "object",
+            "description": "DLD column AC, Contract Reference Number. The operator's or the landlord's own reference for this tenancy, as printed on the contract. Null where the contract carries no such reference. The Ejari contract number and the DEWA premises number are not contract references.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "shell_and_core": {
+            "type": "object",
+            "description": "DLD column AD, Shell and Core Properties (Yes/No). Return Yes only where the document states the property is shell and core or handed over unfinished. Return No only where the document states it is finished or ready for occupancy. Return null where the document is silent: furnished and semi-furnished are not answers to this question.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "Yes",
+                  "No",
+                  null
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "move_in_date": {
+            "type": "object",
+            "description": "DLD column AF, Move-In Date. Move-in date printed on a DEWA move-in, activation or handover document inside the packet. ISO 8601. Null where the packet has no such document; the contract start date is not a move-in date.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "move_out_date": {
+            "type": "object",
+            "description": "DLD column AG, Move-Out Date. Move-out date of the previous occupier, printed on a DEWA move-out, clearance or final bill document. ISO 8601. Null otherwise.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "ISO 8601 calendar date, YYYY-MM-DD."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "move_out_contract_number": {
+            "type": "object",
+            "description": "DLD column AH, Move-Out Contract Number. Contract number of the tenancy being moved out of, as printed on that move-out document. Null otherwise; never use the current contract number here.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          }
+        }
+      },
+      "property": {
+        "type": "object",
+        "description": "Property fields. DLD columns B, C and D, plus supporting values used only for DLD lookup validation.",
+        "properties": {
+          "owner_number": {
+            "type": "object",
+            "description": "DLD column B, Owner No.. Owner registration number printed on the title deed or in the contract header. Null where the packet shows only the owner name: never derive an owner number from a name, a unit number or a trade licence.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "property_rent_approval_number": {
+            "type": "object",
+            "description": "DLD column C, Property Rent Approval Number. Rent approval number printed on a RERA rent increase approval or an attested renewal, if one sits in the packet. Null where there is no approval document.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "property_reference_number": {
+            "type": "object",
+            "description": "DLD column D, Property Reference Number. Property reference number printed on the contract, that is the property or plot reference the document itself labels as such. Do not substitute the DEWA premises number unless the document labels that number as the property reference, and do not concatenate plot and unit numbers into one value.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "community": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: used to validate against the DLD community list. The community or location exactly as printed, without adding the city or the emirate.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "building_name": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: used for human review of the unit. Building or tower name exactly as printed.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "property_type": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: used to validate against the DLD property type list. Property type exactly as printed, for example Flat or Villa, in the document's own wording. Do not map it to a DLD value.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "property_sub_type": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: bedroom count or subtype exactly as printed, for example two bedrooms. Null where the document prints only the type.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "floor": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: used to validate against the DLD floor list. Floor exactly as printed, including words such as Ground or Mezzanine. Do not convert a printed floor name into a number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "dewa_premise_number": {
+            "type": "object",
+            "description": "Supporting field, no DLD new-contract column: the 9-digit DEWA premises number printed in the Premises No. (DEWA) field of the unified contract. Nine digits exactly. A 10-digit number is a DEWA account or billing number and is not a premises number: return null for the value, quote the printed number in the evidence, and state in the evidence that it has ten digits. Never pad, trim or re-group the digits.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          }
+        }
+      },
+      "licence": {
+        "type": "object",
+        "description": "Tenant trade licence fields for a company tenant. DLD columns L, N and O.",
+        "properties": {
+          "licence_issuer": {
+            "type": "object",
+            "description": "DLD column L, License Issuer. Licensing authority printed on the tenant's trade licence, for example the emirate department named on it. Only for a tenant that is a company. Do not use the lessor's licensing authority.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "trade_licence_no": {
+            "type": "object",
+            "description": "DLD column N, Trade.L.No. Tenant company trade licence number exactly as printed on the trade licence. Null for an individual tenant, and never filled with the lessor's or the management company's licence number.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          },
+          "licence_state": {
+            "type": "object",
+            "description": "DLD column O, License State. Stage of the licence as printed on the trade licence or its renewal, for example initial approval or issued licence. Do not infer the stage from the licence number or the dates.",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Verbatim text copied from the document, including the printed label, in the script and digits it was printed in. Long enough that a reviewer can find it on the page without searching. Null only when value is null."
+              },
+              "source_document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "File name of the document inside the packet that the value was read from. Null only when value is null."
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "1-based page number inside source_document where the quoted text appears. Null only when value is null."
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0 to 1. Certainty that this value is correct and belongs to this field. Use 0.5 or lower for handwriting, stamps, or a scan the extractor could not read cleanly. Null only when value is null."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
