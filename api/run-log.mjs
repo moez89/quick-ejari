@@ -1,4 +1,4 @@
-import { fail, ok, requireApproved } from "./_lib/auth.mjs";
+import { fail, ok, requireUser } from "./_lib/auth.mjs";
 import { readBody } from "./_lib/security.mjs";
 import { nowIso, run } from "./_lib/store.mjs";
 
@@ -22,7 +22,8 @@ const num = (value, max = 1_000_000_000) => {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "POST only");
-  const user = await requireApproved(req, res);
+  // Trial accounts run local models too, so their counts belong in the log.
+  const user = await requireUser(req, res);
   if (!user) return;
 
   let body;
