@@ -256,3 +256,28 @@ See SPEC section 8: bulk row limits, entitlement granularity, exact required
 columns, number formats, duplicate-upload behaviour, current template
 validity. No real batch should be submitted until each UNVERIFIED item is
 checked live by the operator (Moez) - this is a human gate, by design.
+
+## 5. Models we do not ship, and why
+
+### OCRia-nano (LlamaIndex)
+
+Not offered in the model list. Decision taken by the owner on 2026-12-27: skip it.
+
+- The weights live at `llamaindex/OCRia-nano` (1.5 is the version published
+  there). The licence is `ocria-nano-license`, an OpenRAIL-M modification by
+  LlamaIndex, and it defines Distribution as including "providing the Model ...
+  as a hosted service made available by electronic or other remote means,
+  including API-based or web access". This app is a public web service, so
+  serving those weights from it, or committing them to this MIT repository,
+  would redistribute them under terms MIT cannot grant.
+- It is not a single model: 11 ONNX graphs totalling 76 MB (detector, script
+  router, four per-script recognisers with separate charset files, and a table
+  net), built for the Python `liteparse` library. Running it in the browser
+  needs box decoding, script routing and per-script charset decoding written
+  from scratch.
+- The DLD bulk template consumes text fields only, so the gains (table
+  structure, multi-script routing) are not needed. PP-OCRv6 plus the Arabic
+  PP-OCRv5 recogniser cover the fields the template carries.
+
+Do not re-add it to `web/src/ocr/engines.ts` without written permission from
+LlamaIndex for redistribution, including hosting.

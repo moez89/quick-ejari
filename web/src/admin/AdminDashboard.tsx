@@ -280,6 +280,16 @@ export default function AdminDashboard() {
                     </button>
                   ) : u.status === 'pending' ? (
                     <span className="text-xs text-slate-500">use the queue above</span>
+                  ) : u.status === 'trial' ? (
+                    <button
+                      className="rounded border border-slate-300 px-2 py-1 text-xs"
+                      disabled={busy || !u.enrolled}
+                      onClick={() => act(u.id, 'approve')}
+                      title={u.enrolled ? 'Trial to full access' : 'no authenticator yet'}
+                      type="button"
+                    >
+                      Upgrade to full
+                    </button>
                   ) : (
                     <button
                       className="rounded border border-slate-300 px-2 py-1 text-xs"

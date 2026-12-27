@@ -3,6 +3,7 @@ import { logout, me, SessionUser } from './api';
 import JoinScreen from './JoinScreen';
 import LoginScreen from './LoginScreen';
 import PendingScreen from './PendingScreen';
+import TrialBanner from './TrialBanner';
 import AdminDashboard from '../admin/AdminDashboard';
 
 /**
@@ -60,7 +61,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return <LoginScreen onSignedIn={refresh} />;
   }
 
-  if (user.status !== 'approved') {
+  if (user.status === 'pending') {
+    return <PendingScreen user={user} onSignedOut={() => setUser(null)} />;
+  }
+
+  if (user.status !== 'approved' && user.status !== 'trial') {
     return <PendingScreen user={user} onSignedOut={() => setUser(null)} />;
   }
 
@@ -89,6 +94,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           Sign out
         </button>
       </div>
+      {user.status === 'trial' && <TrialBanner />}
       {path === '/admin' ? user.isAdmin ? <AdminDashboard /> : <p className="p-6 text-sm">Admin access only.</p> : children}
     </>
   );

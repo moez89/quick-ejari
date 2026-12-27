@@ -10,6 +10,7 @@ import { modelOption } from "../ocr/engines";
 import CloudPanel from "./CloudPanel";
 import { EjariContractDraft, ApplyMeta } from "../types/ejari";
 import ModelSelector from "./ModelSelector";
+import { consumeQuota, getQuota } from "../auth/api";
 
 interface PageResult {
   doc: ExtractedDoc;
@@ -60,6 +61,7 @@ export default function DocumentIntake({
   const [showBoxes, setShowBoxes] = useState(true);
   const [engine, setEngine] = useState<OcrEngine | null>(null);
   const [model, setModel] = useState<ModelId>("pp-ocrv6");
+  const [quotaError, setQuotaError] = useState("");
   const urls = useRef<string[]>([]);
   const byName = useRef<Map<string, FileResult>>(new Map());
 
@@ -72,14 +74,35 @@ export default function DocumentIntake({
 
   const handleFiles = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+
+    const quota = await getQuota().catch(() => null);
+    const remainingFiles = quota?.filesLimit === null || quota === null
+      ? Number.POSITIVE_INFINITY
+      : Math.max(0, quota.filesLimit - quota.filesUsed);
+    if (files.length > remainingFiles) {
+      setQuotaError(
+        remainingFiles === 0
+          ? 'This account has used its lease allowance. Ask the owner for an upgrade.'
+          : `This account can process ${remainingFiles} more lease${remainingFiles === 1 ? '' : 's'}, and ${files.length} were added.`,
+      );
+      return;
+    }
+
+    let pageBudget = quota?.pagesPerRun ?? 50;
+    let leasesProcessed = 0;
     for (const file of Array.from(files)) {
+      if (pageBudget <= 0) {
+        setQuotaError(`A run is capped at ${quota?.pagesPerRun ?? 50} pages. Remove a file or start a new run.`);
+        break;
+      }
       setBusy(`Reading ${file.name}`);
       const entry: FileResult = { name: file.name, size: file.size, pages: [] };
       const startedAt = performance.now();
+      const pageLimit = pageBudget;
       try {
         await processFile(
           file,
-          { maxPages: 6, scale: 1.25 },
+          { maxPages: pageLimit, scale: 1.25 },
           {
             onProgress: (page, total) => setBusy(`OCR page ${page} of ${total} · ${file.name}`),
             onPage: (p) => {
@@ -102,6 +125,8 @@ export default function DocumentIntake({
         entry.error = err instanceof Error ? err.message : String(err);
       }
       publish(entry);
+      pageBudget -= entry.pages.length;
+      if (entry.pages.length > 0) leasesProcessed += 1;
       // Local models run in this tab, so only the browser can report timing.
       // The dashboard labels these rows as client asserted, not server measured.
       // Counts only: the file name and its contents never leave the page.
@@ -117,6 +142,10 @@ export default function DocumentIntake({
       });
     }
     setBusy(null);
+    if (leasesProcessed > 0) {
+      // Server side count, so a reload cannot flatter the allowance.
+      void consumeQuota(leasesProcessed).catch(() => undefined);
+    }
   }, [engine, model]);
 
   const isCloud = modelOption(model).cloud === true;
@@ -129,6 +158,12 @@ export default function DocumentIntake({
           <ShieldCheck size={14} /> Files never leave this browser
         </span>
       </div>
+
+      {quotaError && (
+        <p className="mb-2 flex items-start gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {quotaError}
+        </p>
+      )}
 
       <div className="mb-3">
         <ModelSelector onEngineChange={setEngine} onModelChange={setModel} />

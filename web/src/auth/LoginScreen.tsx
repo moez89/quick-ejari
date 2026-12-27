@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { login, SessionUser } from './api';
+import SignupScreen from './SignupScreen';
 
 type Props = { onSignedIn: (user: SessionUser | null) => void };
 
@@ -8,6 +9,9 @@ export default function LoginScreen({ onSignedIn }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  if (creating) return <SignupScreen onBack={() => setCreating(false)} />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -61,8 +65,11 @@ export default function LoginScreen({ onSignedIn }: Props) {
         </button>
       </form>
       {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+      <button className="mt-4 text-sm underline" onClick={() => setCreating(true)} type="button">
+        No account yet? Create one
+      </button>
       <p className="mt-6 text-xs text-slate-500">
-        No account yet? Ask the owner for an invite link. There is no self sign up.
+        New accounts get 10 leases and 50 pages per run, with local models only. Cloud extraction needs approval.
       </p>
     </main>
   );
