@@ -11,7 +11,6 @@ export interface OcrLine {
 export type ModelId =
   | "pp-ocrv6"
   | "tesseract7"
-  | "ocria-nano-15"
   | "pp-ocrv5-ar"
   | "cloud:gemini"
   | "cloud:llamacloud";

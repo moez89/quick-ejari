@@ -89,7 +89,15 @@ export async function requireApproved(req, res) {
   const user = await requireUser(req, res);
   if (!user) return null;
   if (user.status !== "approved") {
-    fail(res, 403, user.status === "pending" ? "Your account is waiting for approval." : "This account is not active.");
+    fail(
+      res,
+      403,
+      user.status === "pending"
+        ? "Your account is waiting for approval."
+        : user.status === "trial"
+          ? "Cloud extraction needs an approved account. Local models and export work now."
+          : "This account is not active.",
+    );
     return null;
   }
   return user;

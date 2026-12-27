@@ -23,6 +23,23 @@ export const login = (email: string, code: string) =>
 
 export const logout = () => call('/api/auth/logout', { method: 'POST' });
 
+export type SignupResult = { mailConfigured: boolean; reason?: string };
+
+/** Asks for a sign-in link. Never reveals whether the address already exists. */
+export const requestSignup = (email: string) =>
+  call<SignupResult>('/api/auth/signup', { method: 'POST', body: JSON.stringify({ email }) });
+
+export type Quota = {
+  status: string;
+  filesUsed: number;
+  filesLimit: number | null;
+  pagesPerRun: number;
+};
+
+export const getQuota = () => call<Quota>('/api/quota');
+export const consumeQuota = (files: number) =>
+  call<Quota>('/api/quota', { method: 'POST', body: JSON.stringify({ files }) });
+
 export type EnrolStart = { email: string; alreadyEnrolled: boolean; secret?: string; otpauth?: string };
 
 export const enrolStart = (token: string) =>

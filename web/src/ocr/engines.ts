@@ -20,14 +20,6 @@ export const MODELS: ModelOption[] = [
     ready: true,
   },
   {
-    id: "ocria-nano-15",
-    label: "OCRia-nano-1.5",
-    detail: "LlamaIndex · 32M params · ONNX",
-    ready: false,
-    blockedReason:
-      "Ships under a custom LlamaIndex licence (not MIT compatible) and needs a router + detector + per-script recogniser pipeline. Not wired yet.",
-  },
-  {
     id: "pp-ocrv5-ar",
     label: "PP-OCRv5 mobile rec (Arabic)",
     detail: "PaddleOCR fine-tune · 8 MB",
