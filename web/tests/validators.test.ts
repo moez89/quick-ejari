@@ -42,6 +42,9 @@ describe('Contract orchestrator', () => {
     expect(report.isValidForExport).toBe(false);
     expect(report.errors.some((e) => e.code === 'DEWA_ACCOUNT_DETECTED')).toBe(true);
     expect(report.errors.some((e) => e.code === 'PRIOR_EJARI_ACTIVE')).toBe(true);
-    expect(report.errors.some((e) => e.code === 'INSTALLMENT_SUM_MISMATCH')).toBe(true);
+    // The DLD bulk template carries the rent total and the payment count, not an
+    // installment schedule, so a sum mismatch must not block an export.
+    expect(report.errors.some((e) => e.code === 'INSTALLMENT_SUM_MISMATCH')).toBe(false);
+    expect(report.errors.some((e) => e.code === 'INSTALLMENT_COUNT_MISMATCH')).toBe(false);
   });
 });

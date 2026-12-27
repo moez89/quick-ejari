@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileDown, FileText, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, FileDown, Loader2 } from 'lucide-react';
 import { EjariContractDraft, ProvenanceMap, ValidationReport } from '../types/ejari';
 import { toDdMmmYyyy } from '../utils/dates';
 import {
@@ -62,21 +62,42 @@ export default function ReviewStep({ contract, provenance, report }: Props) {
       ['End date', toDdMmmYyyy(contract.endDate), 'endDate'],
       ['Annual rent', contract.annualRent ? String(contract.annualRent) : '', 'annualRent'],
       ['Declared payments', contract.declaredPaymentCount ? String(contract.declaredPaymentCount) : '', 'declaredPaymentCount'],
-      ['Installments', contract.installments.map((i) => i.amount).join(', '), 'installments'],
     ];
     return pairs.map(([label, value, key]) => ({ label, value, source: sourceLabel(provenance, key) }));
   }, [contract, provenance]);
 
-  const readTemplate = async (file: File, setter: (v: { name: string; buffer: ArrayBuffer }) => void) => {
-    setError('');
-    setter({ name: file.name, buffer: await file.arrayBuffer() });
-  };
+  // The DLD workbooks ship with the app. The operator should never be asked to
+  // find a government template on their own machine before exporting.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async (url: string, name: string) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Could not load ${name}`);
+      return { name, buffer: await res.arrayBuffer() };
+    };
+    void (async () => {
+      try {
+        const [create, terminate] = await Promise.all([
+          load('/templates/create_contract_template-v2.xls', 'create_contract_template-v2.xls'),
+          load('/templates/terminate_contract_template-v2.xls', 'terminate_contract_template-v2.xls'),
+        ]);
+        if (cancelled) return;
+        setCreateTemplate(create);
+        setTerminateTemplate(terminate);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Templates could not be loaded.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const build = () => {
     setError('');
     setOutcomes([]);
     if (!createTemplate) {
-      setError('Load create_contract_template-v2.xls first. The app does not ship DLD workbooks.');
+      setError('The DLD template is still loading. Give it a second and try again.');
       return;
     }
     try {
@@ -139,33 +160,17 @@ export default function ReviewStep({ contract, provenance, report }: Props) {
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">DLD templates</h3>
         <p className="mt-1 text-xs text-slate-500">
-          Point at your own template files. Header rows stay untouched, values are written from row 7, and
-          dates are written as dd-mmm-yyyy.
+          Both official workbooks are built into the app. Header rows stay untouched, values are written from
+          row 7, and dates are written as dd-mmm-yyyy.
         </p>
-        <div className="mt-3 space-y-2">
-          <label className="flex items-center gap-2 text-sm">
-            <FileText size={14} className="text-slate-400" />
-            <span className="w-56 shrink-0 text-slate-600">create_contract_template-v2.xls</span>
-            <input type="file" accept=".xls,.xlsx" onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void readTemplate(f, setCreateTemplate);
-            }} className="text-xs" />
-          </label>
-          {createTemplate && <p className="text-[11px] text-emerald-700">loaded {createTemplate.name}</p>}
-          <label className="flex items-center gap-2 text-sm">
-            <FileText size={14} className="text-slate-400" />
-            <span className="w-56 shrink-0 text-slate-600">terminate_contract_template-v2.xls</span>
-            <input type="file" accept=".xls,.xlsx" onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void readTemplate(f, setTerminateTemplate);
-            }} className="text-xs" />
-          </label>
-          {terminateTemplate && <p className="text-[11px] text-emerald-700">loaded {terminateTemplate.name}</p>}
-          {contract.needsTermination && !terminateTemplate && (
-            <p className="flex items-center gap-1 text-[11px] text-amber-700">
-              <AlertTriangle size={12} /> required for this lease
-            </p>
-          )}
+        <div className="mt-3 space-y-1 text-xs">
+          <p className={createTemplate ? 'text-emerald-700' : 'text-slate-500'}>
+            create_contract_template-v2.xls {createTemplate ? 'ready' : 'loading'}
+          </p>
+          <p className={terminateTemplate ? 'text-emerald-700' : 'text-slate-500'}>
+            terminate_contract_template-v2.xls {terminateTemplate ? 'ready' : 'loading'}
+            {contract.needsTermination && <span className="text-amber-700"> · used for this lease</span>}
+          </p>
         </div>
 
         <button

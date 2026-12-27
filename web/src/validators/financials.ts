@@ -32,27 +32,13 @@ export function validateFinancials(contract: EjariContractDraft): {
     }
   }
 
+  // The DLD bulk template carries the rent total and the number of payments. It
+  // does not carry an installment schedule, so the app does not ask for one and
+  // there is nothing to reconcile per installment. Only the payment count is a
+  // template field, and it is validated as a number elsewhere.
   const installmentSum = Number(
     contract.installments.reduce((acc, item) => acc + (Number(item.amount) || 0), 0).toFixed(2)
   );
-
-  if (contract.declaredPaymentCount !== contract.installments.length) {
-    issues.push({
-      code: 'INSTALLMENT_COUNT_MISMATCH',
-      field: 'declaredPaymentCount',
-      severity: 'ERROR',
-      message: `Declared payment count (${contract.declaredPaymentCount}) does not match installment rows (${contract.installments.length}).`
-    });
-  }
-
-  if (Math.abs(installmentSum - contract.actualContractValue) > 0.01) {
-    issues.push({
-      code: 'INSTALLMENT_SUM_MISMATCH',
-      field: 'actualContractValue',
-      severity: 'ERROR',
-      message: `Sum of installments (AED ${installmentSum.toLocaleString()}) does not equal Actual Contract Value (AED ${contract.actualContractValue.toLocaleString()}).`
-    });
-  }
 
   const housingFee = Number((contract.annualRent * HOUSING_FEE_RATE).toFixed(2));
   issues.push({
