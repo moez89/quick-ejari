@@ -45,8 +45,9 @@ async function api(path, { method = "GET", body, headers, raw } = {}) {
     parsed = { raw: text.slice(0, 300) };
   }
   if (!response.ok) {
-    const message = parsed?.detail ?? parsed?.error ?? `LlamaCloud ${response.status}`;
-    const error = new Error(String(message).slice(0, 300));
+    const detail = parsed?.detail ?? parsed?.error ?? `LlamaCloud ${response.status}`;
+    const message = typeof detail === "string" ? detail : JSON.stringify(detail);
+    const error = new Error(String(message).slice(0, 500));
     error.status = response.status;
     throw error;
   }
@@ -64,7 +65,10 @@ async function uploadPage(page, index) {
     body: form,
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data?.id) throw new Error(`upload failed: ${String(data?.detail ?? response.status)}`);
+  if (!response.ok || !data?.id) {
+    const detail = data?.detail ?? data?.error ?? response.status;
+    throw new Error(`upload failed: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`.slice(0, 400));
+  }
   return { id: data.id, bytes: bytes.length };
 }
 
@@ -88,6 +92,10 @@ async function runJob(fileId, docType) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     const job = await api(`/api/v2/extract/${jobId}?expand=extract_metadata&expand=usage`);
     if (["COMPLETED", "FAILED", "CANCELLED"].includes(job.status)) {
+      if (job.status === "FAILED") {
+        const reason = job.error_message ?? job.error ?? job.failure_reason ?? "job failed";
+        throw new Error(typeof reason === "string" ? reason : JSON.stringify(reason));
+      }
       return { job, jobId };
     }
   }
