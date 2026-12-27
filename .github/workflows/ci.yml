@@ -24,6 +24,8 @@ jobs:
         run: mypy app --ignore-missing-imports
       - name: Tests
         run: pytest -q
+      - name: API import check
+        run: node scripts/check-api-imports.mjs
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:

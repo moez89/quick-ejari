@@ -10,9 +10,9 @@
  * operator's browser, so a determined user can call the local model without
  * telling us. The counter is a product limit, not a security boundary.
  */
-import { fail, ok, requireUser } from "../_lib/auth.mjs";
-import { readBody } from "../_lib/security.mjs";
-import { nowIso, queryOne, run } from "../_lib/store.mjs";
+import { fail, ok, requireUser } from "./_lib/auth.mjs";
+import { readBody } from "./_lib/security.mjs";
+import { nowIso, queryOne, run } from "./_lib/store.mjs";
 
 export const TRIAL_FILES = 10;
 export const PAGES_PER_RUN = 50;
