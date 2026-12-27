@@ -1,4 +1,4 @@
-import { fail, ok, requireApproved } from "./_lib/auth.mjs";
+import { fail, ok, requireUser } from "./_lib/auth.mjs";
 import { readBody } from "./_lib/security.mjs";
 import { nowIso, run } from "./_lib/store.mjs";
 
