@@ -115,16 +115,6 @@ export default function ContractForm({
         <div className="grid grid-cols-2 gap-3">
           <Field label="Declared payments" type="number" value={contract.declaredPaymentCount} provenance={pv('declaredPaymentCount')}
             onChange={(v) => onChange({ declaredPaymentCount: Number(v) || 0 }, 'declaredPaymentCount')} />
-          <Field label="Installments (comma-separated)" value={contract.installments.map((i) => i.amount).join(', ')}
-            placeholder="not provided"
-            onChange={(v) => {
-              const amounts = v.split(',').map((x) => Number(x.trim())).filter((n) => n > 0);
-              onChange({
-                installments: amounts.map((amount, idx) => ({
-                  number: idx + 1, amount, dueDate: '', method: 'CHEQUE' as const,
-                })),
-              }, 'installments');
-            }} />
         </div>
         <label className="block text-sm">
           <span className="flex items-baseline justify-between gap-2">

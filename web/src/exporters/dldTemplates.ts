@@ -4,10 +4,11 @@ import { TERMINATION_REASONS } from '../data/contractDefaults';
 import { toDdMmmYyyy } from '../utils/dates';
 
 /**
- * Writes the operator's own DLD template, never a recreated layout.
+ * Writes the official DLD bulk workbook that ships with the app.
  *
- * The template is read from the operator's machine at runtime: the app does not
- * ship government workbooks. Header rows are left untouched and data starts at
+ * The two v2 workbooks live in web/public/templates and are loaded at runtime;
+ * the operator never has to hunt for a government file, and the layout cannot
+ * drift from what was tested. Header rows are left untouched and data starts at
  * Excel row 7 (zero-based row index 6), which is where DLD's parser expects it.
  */
 
