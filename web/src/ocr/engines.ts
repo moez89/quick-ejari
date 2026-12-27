@@ -43,11 +43,9 @@ export const MODELS: ModelOption[] = [
   {
     id: "cloud:llamacloud",
     label: "LlamaCloud Extract (cloud)",
-    detail: "LlamaIndex · classify, parse, extract turbo",
-    ready: false,
+    detail: "LlamaIndex · parse and extract, evidence per field",
+    ready: true,
     cloud: true,
-    blockedReason:
-      "No LLAMA_CLOUD_API_KEY is configured on the server, so this route cannot run. The extraction schemas and pipeline order are written up in docs/llamacloud/.",
   },
 ];
 
