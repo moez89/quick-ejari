@@ -10,6 +10,7 @@
  * confirmed deleted, the UI must say so rather than claim a clean run.
  */
 import type { CloudExtraction, CloudPageInput } from './cloud';
+import { planBatches } from './batch';
 
 /** LlamaCloud schema path -> the flat key the apply map understands. */
 const PATHS: Record<string, string> = {
@@ -52,8 +53,11 @@ export interface LlamaResult {
   extraction: CloudExtraction;
   deletion: LlamaDeletion;
   tier: string;
-  perPage: { page: number; status: string; credits: number | null; fieldsFound?: number }[];
+  perPage: { page: number; status: string; credits: number | null; fieldsFound?: number; error?: string }[];
   unmapped: string[];
+  /** How many requests the run was split into, and anything the operator must know. */
+  batches: number;
+  warnings: string[];
 }
 
 type FieldRecord = { value: unknown; page: number | null };
@@ -109,10 +113,18 @@ export function mapExtraction(
   return { extraction, unmapped };
 }
 
-export async function extractWithLlamaCloud(
+type BatchResponse = {
+  fields?: Record<string, unknown>;
+  perPage?: LlamaResult['perPage'];
+  deletion?: LlamaDeletion;
+  tier?: string;
+  durationMs?: number;
+};
+
+async function postBatch(
   pages: CloudPageInput[],
-  docType: 'new' | 'termination' = 'new',
-): Promise<LlamaResult> {
+  docType: 'new' | 'termination',
+): Promise<BatchResponse> {
   const res = await fetch('/api/extract-llamacloud', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -123,30 +135,141 @@ export async function extractWithLlamaCloud(
   try {
     payload = JSON.parse(text);
   } catch {
-    throw new Error(`LlamaCloud returned ${res.status}: ${text.slice(0, 200)}`);
+    // A platform level rejection (413 and friends) is HTML or plain text, not our
+    // JSON, so name the status instead of leaking markup to the operator.
+    throw new Error(`LlamaCloud request failed (${res.status}): ${text.slice(0, 200)}`);
   }
-  const body = payload as {
-    error?: string;
-    fields?: Record<string, unknown>;
-    perPage?: LlamaResult['perPage'];
-    deletion?: LlamaDeletion;
-    tier?: string;
-    durationMs?: number;
-  };
+  const body = payload as BatchResponse & { error?: string };
   if (!res.ok) throw new Error(body.error ?? `LlamaCloud extraction failed (${res.status})`);
+  return body;
+}
 
-  const { extraction, unmapped } = mapExtraction(body.fields ?? {}, docType);
+/** Rewrites batch-local page numbers into positions across the whole run. */
+function renumber(fields: Record<string, unknown>, offset: number): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(fields)) {
+    if (raw && typeof raw === 'object' && 'page' in (raw as Record<string, unknown>)) {
+      const record = raw as { value?: unknown; page?: unknown };
+      out[key] = {
+        ...record,
+        page: typeof record.page === 'number' ? record.page + offset : record.page,
+      };
+      continue;
+    }
+    out[key] = raw;
+  }
+  return out;
+}
+
+/**
+ * Extracts a run in several requests.
+ *
+ * A single request cannot carry a realistic photo packet: the platform rejects
+ * bodies above roughly 4.5 MB before our handler runs. So the pages are packed into
+ * requests that fit, at most two in flight, and the responses are merged back into
+ * one extraction with page numbers that refer to the whole run.
+ *
+ * A failed batch does not discard the rest. Partial results are returned with the
+ * failure named in `warnings`, because an operator can act on six good pages and a
+ * message, but cannot act on a blank screen.
+ */
+export async function extractWithLlamaCloud(
+  pages: CloudPageInput[],
+  docType: 'new' | 'termination' = 'new',
+  onProgress?: (done: number, total: number) => void,
+): Promise<LlamaResult> {
+  const { batches, oversize } = planBatches(pages);
+  const results: (BatchResponse | Error)[] = new Array(batches.length);
+  let cursor = 0;
+  let done = 0;
+
+  const run = async () => {
+    for (;;) {
+      const index = cursor++;
+      if (index >= batches.length) return;
+      try {
+        results[index] = await postBatch(
+          batches[index].map((pageIndex) => pages[pageIndex]),
+          docType,
+        );
+      } catch (error) {
+        results[index] = error instanceof Error ? error : new Error(String(error));
+      }
+      done += 1;
+      onProgress?.(done, batches.length);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(2, batches.length) }, run));
+
+  const warnings: string[] = [];
+  const merged: Record<string, unknown> = {};
+  const perPage: LlamaResult['perPage'] = [];
+  const files: LlamaDeletion['files'] = [];
+  let durationMs = 0;
+  let tier = 'agentic';
+  let succeeded = 0;
+
+  results.forEach((result, index) => {
+    const batch = batches[index];
+    if (result instanceof Error) {
+      for (const pageIndex of batch) {
+        perPage.push({ page: pageIndex + 1, status: 'error', credits: null, error: result.message });
+      }
+      warnings.push(
+        `Pages ${batch[0] + 1} to ${batch[batch.length - 1] + 1} could not be read: ${result.message}`,
+      );
+      return;
+    }
+    succeeded += 1;
+    tier = result.tier ?? tier;
+    durationMs += result.durationMs ?? 0;
+    const offset = batch[0];
+    for (const [path, record] of Object.entries(renumber(result.fields ?? {}, offset))) {
+      if (merged[path] === undefined) merged[path] = record;
+    }
+    for (const page of result.perPage ?? []) {
+      perPage.push({ ...page, page: page.page + offset });
+    }
+    for (const file of result.deletion?.files ?? []) files.push(file);
+  });
+
+  if (succeeded === 0) {
+    const first = results.find((r): r is Error => r instanceof Error);
+    throw new Error(first?.message ?? 'LlamaCloud could not read any page.');
+  }
+
+  if (oversize.length) {
+    warnings.push(
+      `Page${oversize.length === 1 ? '' : 's'} ${oversize.map((i) => i + 1).join(', ')} ` +
+        'could not be reduced under the upload limit and may have been refused.',
+    );
+  }
+
+  const failedBatches = results.filter((r) => r instanceof Error).length;
+  const deletionVerified =
+    failedBatches === 0 && files.length > 0 && files.every((file) => file.verified);
+  if (failedBatches > 0) {
+    warnings.push(
+      'Deletion could not be confirmed for the requests that failed, so treat those pages as unverified uploads.',
+    );
+  }
+
+  perPage.sort((a, b) => a.page - b.page);
+  const { extraction, unmapped } = mapExtraction(merged, docType);
 
   extraction.notes =
-    `LlamaCloud ${body.tier ?? 'agentic'} · ${body.perPage?.length ?? 0} page(s) · ` +
-    `${body.deletion?.verified ? 'files deleted and confirmed gone' : 'deletion NOT confirmed'}`;
-  extraction._meta = { model: `llamacloud/${body.tier ?? 'agentic'}`, ms: body.durationMs ?? 0 };
+    `LlamaCloud ${tier} · ${perPage.length} page(s) in ${batches.length} request(s) · ` +
+    `${deletionVerified ? 'files deleted and confirmed gone' : 'deletion NOT confirmed'}`;
+  extraction._meta = { model: `llamacloud/${tier}`, ms: durationMs };
 
   return {
     extraction,
-    deletion: body.deletion ?? { verified: false, files: [] },
-    tier: body.tier ?? 'agentic',
-    perPage: body.perPage ?? [],
+    deletion: { verified: deletionVerified, files },
+    tier,
+    perPage,
     unmapped,
+    batches: batches.length,
+    warnings,
   };
 }
