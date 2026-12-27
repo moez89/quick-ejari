@@ -55,6 +55,20 @@ and ticks a per-lease consent box that names the provider.
 Deployment rule: because a paid provider key now sits behind the site, the
 deployment must require a login before anyone can reach it.
 
+Access control status (2026-12-27): the team is on Pro. Vercel Authentication is
+enabled on the project but with `prod_deployment_urls_and_all_previews` (legacy
+Standard), which covers preview deployments and production deployment URLs and
+does NOT cover the production domain, so https://quick-ejari.vercel.app still
+answers without a login. The setting needed is `deploymentType: "all"`. Vercel
+CLI 54.6.1 cannot express it, minting a personal token returns 403 in this
+session, and the stored VERCEL_TOKEN is invalid, so it has to be set from the
+dashboard or with a fresh API token. The change is project-scoped
+(`PATCH /v9/projects/quick-ejari`), so no other project on the team is touched.
+
+Until that is set, `api/extract-gemini.mjs` refuses requests whose Origin is not
+the app itself and caps each address at 20 extraction runs per hour. That is a
+brake on stray quota spend, not authentication.
+
 Routes considered and rejected:
 2. Portal automation against ejari.gov.ae / Dubai REST: NOT implemented and
    out of scope. No published public API exists for bulk contract submission;
