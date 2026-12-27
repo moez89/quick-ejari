@@ -16,6 +16,11 @@ import { nowIso, run as dbRun } from "./_lib/store.mjs";
 const BASE = "https://api.cloud.llamaindex.ai";
 const MAX_PAGES = 8;
 const MAX_PAGE_BYTES = 4 * 1024 * 1024;
+// The platform rejects a function body above roughly 4.5 MB before this handler
+// runs, so a request that gets here has already passed that gate. The limit is
+// enforced again for honesty: a client bug should return a JSON explanation, not
+// a platform error page. The browser splits runs to stay under it.
+const MAX_REQUEST_BYTES = 3_400_000;
 const POLL_MS = 3000;
 const POLL_ATTEMPTS = 50;
 
@@ -159,6 +164,19 @@ export default async function handler(req, res) {
 
   const oversized = pages.find((p) => Buffer.from(String(p?.dataB64 ?? ""), "base64").length > MAX_PAGE_BYTES);
   if (oversized) return fail(res, 413, "A page exceeded the 4 MB limit.");
+
+  // Measured on the base64 length, because that is what the platform weighs: a
+  // 3.4 MB decoded payload is 4.5 MB on the wire and would be refused before this
+  // handler ran. The browser packs requests to this same budget.
+  const requestChars = pages.reduce((sum, p) => sum + String(p?.dataB64 ?? "").length, 0);
+  if (requestChars > MAX_REQUEST_BYTES) {
+    const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
+    return fail(
+      res,
+      413,
+      `This request carried ${mb(requestChars)} of page data. Send at most ${mb(MAX_REQUEST_BYTES)} per request. The browser splits a run into requests that fit.`,
+    );
+  }
 
   const startedAt = Date.now();
   const perPage = [];

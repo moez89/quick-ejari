@@ -3,6 +3,8 @@ import { AlertTriangle, Cloud, Loader2, ShieldAlert } from 'lucide-react';
 import { rasterizeFile } from '../ocr/client';
 import { blobToBase64, cloudStatus, extractWithGemini, CloudExtraction } from '../ocr/cloud';
 import { extractWithLlamaCloud } from '../ocr/llamacloud';
+import { shrinkToBytes } from '../ocr/resize';
+import { MAX_PAGE_BYTES } from '../ocr/batch';
 import { EjariContractDraft } from '../types/ejari';
 import type { ApplyMeta } from './DocumentIntake';
 import { toIso } from '../utils/dates';
@@ -52,6 +54,8 @@ export default function CloudPanel({
   const [result, setResult] = useState<CloudExtraction | null>(null);
   const [error, setError] = useState('');
   const [applied, setApplied] = useState('');
+  const [reduced, setReduced] = useState('');
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -81,6 +85,8 @@ export default function CloudPanel({
     setError('');
     setResult(null);
     setApplied('');
+    setReduced('');
+    setWarnings([]);
     setBusy('Rasterizing pages in this tab');
     try {
       // Collect blobs first: rasterizeFile resolves after the worker finishes,
@@ -93,8 +99,16 @@ export default function CloudPanel({
         });
       }
       const pages: Array<{ dataB64: string; mime: string }> = [];
+      let reduced = 0;
       for (const blob of blobs) {
-        pages.push({ dataB64: await blobToBase64(blob), mime: blob.type || 'image/jpeg' });
+        // A phone photo is bigger than one request can carry, so it is reduced here
+        // rather than failing at the platform edge with a 413 and no explanation.
+        const fitted = await shrinkToBytes(blob, MAX_PAGE_BYTES);
+        if (fitted.reencoded) reduced += 1;
+        pages.push({ dataB64: await blobToBase64(fitted.blob), mime: fitted.blob.type || 'image/jpeg' });
+      }
+      if (reduced > 0) {
+        setReduced(`${reduced} page${reduced === 1 ? '' : 's'} were reduced in size to fit a request.`);
       }
       if (pages.length === 0) {
         setError('No pages were produced from those files.');
@@ -103,11 +117,14 @@ export default function CloudPanel({
       }
       setBusy(`Sending ${pages.length} page${pages.length === 1 ? '' : 's'} to ${modelLabel}`);
       if (isLlama) {
-        const out = await extractWithLlamaCloud(pages, 'new');
+        const out = await extractWithLlamaCloud(pages, 'new', (doneBatch, totalBatches) =>
+          setBusy(`Reading with ${modelLabel}: request ${doneBatch} of ${totalBatches}`),
+        );
         setResult(out.extraction);
+        setWarnings(out.warnings);
         setApplied(
           out.deletion.verified
-            ? `Files deleted and confirmed gone (${out.deletion.files.length}).`
+            ? `${pages.length} page(s) in ${out.batches} request(s). Files deleted and confirmed gone (${out.deletion.files.length}).`
             : `Warning: ${out.deletion.files.filter((f) => !f.verified).length} uploaded file(s) could not be confirmed deleted.`,
         );
       } else {
@@ -171,7 +188,10 @@ export default function CloudPanel({
               ? 'LlamaCloud requires a stored file: each page is uploaded, extracted, then deleted, and the deletion is verified before the result is returned. Until that delete, LlamaCloud holds the file under its own terms.'
               : "Pages are sent as inline request data. No file is created in Google's Files API, so there is nothing for us to delete afterwards. Google's own handling of API requests is governed by their terms, not ours."}
           </li>
-          <li>Up to {MAX_PAGES} pages per run, 4 MB per page, 12 MB per run.</li>
+          <li>
+            Up to {MAX_PAGES} pages per run. Large photos are reduced in this tab, and the run is split into
+            requests that fit the upload limit, so a phone photo does not fail at the server edge.
+          </li>
           <li>The server keeps no copy and logs no page content. This app still never stores tenant documents.</li>
           <li>Local models stay the default. Use them if the lease must not leave this machine.</li>
         </ul>
@@ -253,6 +273,16 @@ export default function CloudPanel({
             Apply mapped fields to the contract draft
           </button>
           {applied && <p className="mt-1 text-[11px] text-emerald-700">{applied}</p>}
+          {reduced && <p className="mt-1 text-[11px] text-slate-600">{reduced}</p>}
+          {warnings.length > 0 && (
+            <ul className="mt-1 space-y-1">
+              {warnings.map((w) => (
+                <li key={w} className="flex items-start gap-1 text-[11px] text-amber-800">
+                  <AlertTriangle size={11} className="mt-0.5 shrink-0" /> {w}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>
