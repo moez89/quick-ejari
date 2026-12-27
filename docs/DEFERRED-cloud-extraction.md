@@ -1,22 +1,30 @@
-# Deferred: per-page cloud upload, evidence-based escalation, classify and split
+# Cloud extraction: transport fix (done), escalation and classify (parked)
 
-Status: parked by Moez on 2026-12-27. Nothing here is built. Read this before
-changing the cloud extraction path.
+Status: the 413 transport fix shipped on 2026-12-27 in #26. Escalation, classify
+and split remain parked by Moez. Read this before changing the cloud path.
 
-## The finding that comes first
+## What the transport fix changed
 
-`POST /api/extract-llamacloud` with a realistic photo payload fails on the
-platform, not in our code:
+The browser now fits a run through the platform body limit instead of failing at
+the edge:
 
-```
-4 pages, ~8 MB base64  ->  413 FUNCTION_PAYLOAD_TOO_LARGE
-```
+- `web/src/ocr/resize.ts` re-encodes a page that is too large, longest edge 2800px,
+  quality stepped down only when the bytes require it.
+- `web/src/ocr/batch.ts` packs pages into requests against a 3.4 MB budget measured
+  on base64 length, which is what the platform weighs, and flags a page that cannot
+  fit alone.
+- `web/src/ocr/llamacloud.ts` sends up to two requests in flight, renumbers pages to
+  the whole run, merges fields in document order, keeps partial results with named
+  warnings, and reports deletion as unconfirmed when any request failed.
+- `api/extract-llamacloud.mjs` enforces the same budget on base64 length, so a client
+  bug returns JSON rather than a platform error page.
 
-The route accepts `MAX_PAGES = 8` and `MAX_PAGE_BYTES = 4 MB` per page, but the
-Vercel function body limit is roughly 4.5 MB for the whole request. So the caps in
-code describe an upload the platform will not deliver. A probe with tiny synthetic
-pages passes; three phone photos do not. Cloud extraction is unusable for real
-packets until this is fixed.
+Verified on production: a 2.7 MB three page payload reached the handler, a 3.6 MB
+payload returned a JSON 413 naming the limit, and a real two page run completed with
+deletion confirmed. Client-side batching, merging and the partial failure path are
+covered by `web/src/ocr/llamacloud.batch.test.ts` against a stubbed transport. The
+browser click-through was NOT verified: the browser backend returned 402 that day, so
+the resize path in particular has no execution evidence yet.
 
 ## Fix order agreed with Moez
 
