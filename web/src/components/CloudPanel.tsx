@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Cloud, Loader2, ShieldAlert } from 'lucide-react';
 import { rasterizeFile } from '../ocr/client';
 import { blobToBase64, cloudStatus, extractWithGemini, CloudExtraction } from '../ocr/cloud';
+import { extractWithLlamaCloud } from '../ocr/llamacloud';
 import { EjariContractDraft } from '../types/ejari';
 import type { ApplyMeta } from './DocumentIntake';
 import { toIso } from '../utils/dates';
@@ -25,17 +26,26 @@ const CLOUD_MAP: Record<string, { field: keyof EjariContractDraft; numeric?: boo
   property_type: { field: 'propertyType' },
   property_sub_type: { field: 'propertySubType' },
   floor: { field: 'floorLevel' },
+  // LlamaCloud returns these and they are real template columns.
+  tenant_number: { field: 'tenantNumber' },
+  owner_number: { field: 'ownerNumber' },
+  property_reference_number: { field: 'propertyReferenceNumber' },
+  rent_approval_number: { field: 'propertyRentApprovalNumber' },
+  trade_licence_no: { field: 'tenantTradeLicenseNumber' },
 };
 
 const MAX_PAGES = 6;
 
 export default function CloudPanel({
+  model,
   modelLabel,
   onApply,
 }: {
+  model: string;
   modelLabel: string;
   onApply: (patch: Partial<EjariContractDraft>, meta: ApplyMeta) => void;
 }) {
+  const isLlama = model === 'cloud:llamacloud';
   const [available, setAvailable] = useState<boolean | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -45,9 +55,9 @@ export default function CloudPanel({
 
   useEffect(() => {
     let alive = true;
-    void cloudStatus().then((s) => { if (alive) setAvailable(s.gemini); });
+    void cloudStatus().then((s) => { if (alive) setAvailable(isLlama ? s.llamacloud : s.gemini); });
     return () => { alive = false; };
-  }, []);
+  }, [isLlama]);
 
   const rows = useMemo(() => {
     if (!result) return [];
@@ -92,8 +102,17 @@ export default function CloudPanel({
         return;
       }
       setBusy(`Sending ${pages.length} page${pages.length === 1 ? '' : 's'} to ${modelLabel}`);
-      const out = await extractWithGemini(pages);
-      setResult(out);
+      if (isLlama) {
+        const out = await extractWithLlamaCloud(pages, 'new');
+        setResult(out.extraction);
+        setApplied(
+          out.deletion.verified
+            ? `Files deleted and confirmed gone (${out.deletion.files.length}).`
+            : `Warning: ${out.deletion.files.filter((f) => !f.verified).length} uploaded file(s) could not be confirmed deleted.`,
+        );
+      } else {
+        setResult(await extractWithGemini(pages));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -143,21 +162,29 @@ export default function CloudPanel({
           This leaves your machine. Read before ticking.
         </p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          <li>Page images of the files you add here are posted to this app's own server function, then to Google.</li>
-          <li>Pages are sent as inline request data. No file is created in Google's Files API, so there is nothing for us to delete afterwards. Google's own handling of API requests is governed by their terms, not ours.</li>
+          <li>
+            Page images of the files you add here are posted to this app's own server function, then to{' '}
+            {isLlama ? 'LlamaCloud (LlamaIndex)' : 'Google (Gemini)'}.
+          </li>
+          <li>
+            {isLlama
+              ? 'LlamaCloud requires a stored file: each page is uploaded, extracted, then deleted, and the deletion is verified before the result is returned. Until that delete, LlamaCloud holds the file under its own terms.'
+              : "Pages are sent as inline request data. No file is created in Google's Files API, so there is nothing for us to delete afterwards. Google's own handling of API requests is governed by their terms, not ours."}
+          </li>
           <li>Up to {MAX_PAGES} pages per run, 4 MB per page, 12 MB per run.</li>
           <li>The server keeps no copy and logs no page content. This app still never stores tenant documents.</li>
           <li>Local models stay the default. Use them if the lease must not leave this machine.</li>
         </ul>
         <label className="mt-2 flex items-start gap-2 font-medium text-slate-800">
           <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          I confirm I may send these tenant documents to Google for extraction.
+          I confirm I may send these tenant documents to {isLlama ? 'LlamaCloud' : 'Google'} for extraction.
         </label>
       </div>
 
       {available === false && (
         <p className="mt-2 flex items-center gap-1 text-xs text-red-700">
-          <AlertTriangle size={12} /> The server has no GEMINI_API_KEY configured, so this will fail.
+          <AlertTriangle size={12} /> The server has no{' '}
+          {isLlama ? 'LLAMA_CLOUD_API_KEY' : 'GEMINI_API_KEY'} configured, so this will fail.
         </p>
       )}
 

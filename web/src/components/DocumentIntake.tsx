@@ -134,7 +134,7 @@ export default function DocumentIntake({
         <ModelSelector onEngineChange={setEngine} onModelChange={setModel} />
       </div>
 
-      {isCloud && <CloudPanel modelLabel={modelOption(model).label} onApply={onApply} />}
+      {isCloud && <CloudPanel model={model} modelLabel={modelOption(model).label} onApply={onApply} />}
 
       <label className={`${isCloud ? "hidden" : "flex"} cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center hover:border-slate-400`}>
         <FileText size={22} className="text-slate-400" />
