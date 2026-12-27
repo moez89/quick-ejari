@@ -4,7 +4,10 @@ import { processFile } from "../ocr/client";
 import type { OcrEngine } from "../ocr/types";
 import type { OcrLine } from "../ocr/types";
 import type { ExtractedDoc } from "../ocr/extract";
-import { EjariContractDraft } from "../types/ejari";
+import type { ModelId } from "../ocr/types";
+import { modelOption } from "../ocr/engines";
+import CloudPanel from "./CloudPanel";
+import { EjariContractDraft, ApplyMeta } from "../types/ejari";
 import ModelSelector from "./ModelSelector";
 
 interface PageResult {
@@ -33,13 +36,7 @@ const TYPE_LABEL: Record<string, string> = {
   UNKNOWN: "Unknown",
 };
 
-export interface ApplyMeta {
-  keys: string[];
-  fields: string[];
-  doc?: string;
-  page?: number;
-  confidence: Record<string, number>;
-}
+export type { ApplyMeta } from "../types/ejari";
 
 /** Which extracted keys may write to which contract field. Nothing else is auto-filled. */
 const APPLY_MAP: Record<string, { field: keyof EjariContractDraft; numeric?: boolean }> = {
@@ -61,6 +58,7 @@ export default function DocumentIntake({
   const [busy, setBusy] = useState<string | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [engine, setEngine] = useState<OcrEngine | null>(null);
+  const [model, setModel] = useState<ModelId>("pp-ocrv6");
   const urls = useRef<string[]>([]);
   const byName = useRef<Map<string, FileResult>>(new Map());
 
@@ -106,6 +104,8 @@ export default function DocumentIntake({
     setBusy(null);
   }, [engine]);
 
+  const isCloud = modelOption(model).cloud === true;
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -116,10 +116,12 @@ export default function DocumentIntake({
       </div>
 
       <div className="mb-3">
-        <ModelSelector onEngineChange={setEngine} />
+        <ModelSelector onEngineChange={setEngine} onModelChange={setModel} />
       </div>
 
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center hover:border-slate-400">
+      {isCloud && <CloudPanel modelLabel={modelOption(model).label} onApply={onApply} />}
+
+      <label className={`${isCloud ? "hidden" : "flex"} cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center hover:border-slate-400`}>
         <FileText size={22} className="text-slate-400" />
         <span className="mt-2 text-sm font-medium text-slate-700">Add every file for one lease: contract, passport, Emirates ID, visa, cheques</span>
         <span className="mt-1 text-xs text-slate-500">
@@ -135,20 +137,20 @@ export default function DocumentIntake({
         />
       </label>
 
-      {busy && (
+      {busy && !isCloud && (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
           <Loader2 size={16} className="animate-spin" /> {busy}
         </div>
       )}
 
-      {results.length > 0 && (
+      {results.length > 0 && !isCloud && (
         <label className="mt-3 flex items-center gap-2 text-xs text-slate-500">
           <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
           Show OCR boxes on page previews
         </label>
       )}
 
-      <div className="mt-3 space-y-4">
+      <div className={isCloud ? "hidden" : "mt-3 space-y-4"}>
         {results.map((file) => (
           <div key={file.name} className="rounded-lg border border-slate-200 p-3">
             <div className="flex items-center justify-between gap-2 text-sm">

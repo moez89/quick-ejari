@@ -11,8 +11,10 @@ type Status = "idle" | "loading" | "loaded" | "error";
  */
 export default function ModelSelector({
   onEngineChange,
+  onModelChange,
 }: {
   onEngineChange: (engine: OcrEngine | null) => void;
+  onModelChange?: (id: ModelId) => void;
 }) {
   const [selected, setSelected] = useState<ModelId>("pp-ocrv6");
   const [status, setStatus] = useState<Status>("idle");
@@ -28,6 +30,19 @@ export default function ModelSelector({
         setMessage(opt.blockedReason ?? "model not available yet");
         return;
       }
+      if (opt.cloud) {
+        // Nothing loads into this tab for a cloud model. Free the wasm engine
+        // so the tab does not keep a model resident it is not using.
+        if (engine) {
+          await engine.dispose();
+          setEngine(null);
+          onEngineChange(null);
+        }
+        setStatus(opt.ready ? "loaded" : "error");
+        setMessage(opt.ready ? null : opt.blockedReason ?? "not available");
+        onModelChange?.(id);
+        return;
+      }
       setStatus("loading");
       try {
         if (engine) {
@@ -39,17 +54,19 @@ export default function ModelSelector({
         setEngine(next);
         onEngineChange(next);
         setStatus("loaded");
+        onModelChange?.(id);
       } catch (err) {
         setStatus("error");
         setMessage(err instanceof Error ? err.message : String(err));
         onEngineChange(null);
       }
     },
-    [engine, onEngineChange]
+    [engine, onEngineChange, onModelChange]
   );
 
   // default model loads automatically so the first drop just works
   useEffect(() => {
+    onModelChange?.("pp-ocrv6");
     void load("pp-ocrv6");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -84,7 +101,7 @@ export default function ModelSelector({
           className="inline-flex items-center justify-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
         >
           {status === "loading" ? <Loader2 size={13} className="animate-spin" /> : null}
-          {status === "loading" ? "Loading" : "Load model"}
+          {status === "loading" ? "Loading" : opt.cloud ? "Use provider" : "Load model"}
         </button>
         <span
           className="inline-flex items-center gap-1 text-xs"
@@ -94,7 +111,7 @@ export default function ModelSelector({
             <>
               <CheckCircle2 size={14} className="text-emerald-600" />
               <span className="text-emerald-700">
-                Loaded{engine ? ` · ~${engine.footprintMb} MB` : ""}
+                {opt.cloud ? "Selected · runs on the server" : `Loaded${engine ? ` · ~${engine.footprintMb} MB` : ""}`}
               </span>
             </>
           )}
@@ -116,7 +133,9 @@ export default function ModelSelector({
         </p>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        One engine is held in memory at a time. Loading a different model disposes the previous one.
+        {opt.cloud
+          ? "Cloud models send page images off this machine. Nothing is sent until you tick the consent box for a lease."
+          : "One engine is held in memory at a time. Loading a different model disposes the previous one."}
       </p>
     </div>
   );

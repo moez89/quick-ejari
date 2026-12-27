@@ -8,7 +8,13 @@ export interface OcrLine {
   h: number;
 }
 
-export type ModelId = "pp-ocrv6" | "tesseract7" | "ocria-nano-15" | "pp-ocrv5-ar";
+export type ModelId =
+  | "pp-ocrv6"
+  | "tesseract7"
+  | "ocria-nano-15"
+  | "pp-ocrv5-ar"
+  | "cloud:gemini"
+  | "cloud:llamacloud";
 
 export interface OcrEngine {
   id: ModelId;
@@ -25,5 +31,7 @@ export interface ModelOption {
   detail: string;
   /** false means the UI shows it but Load explains why it cannot run yet */
   ready: boolean;
+  /** true when the model runs on a server after explicit consent, not in this tab */
+  cloud?: boolean;
   blockedReason?: string;
 }

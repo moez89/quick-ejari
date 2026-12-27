@@ -111,6 +111,15 @@ export interface FieldProvenance {
 
 export type ProvenanceMap = Record<string, FieldProvenance>;
 
+/** What the intake hands back when a document writes into the contract draft. */
+export interface ApplyMeta {
+  keys: string[];
+  fields: string[];
+  doc?: string;
+  page?: number;
+  confidence: Record<string, number>;
+}
+
 export interface ValidationReport {
   isValidForExport: boolean;
   dewaPremiseNormalized: string | null;

@@ -92,3 +92,61 @@ export function processFile(
       .catch((e) => finish(e instanceof Error ? e : new Error(String(e))));
   });
 }
+
+export interface RasterPage {
+  page: number;
+  index: number;
+  total: number;
+  blob: Blob;
+  width: number;
+  height: number;
+}
+
+/**
+ * Rasterize only, no OCR. Used by the cloud path: the page image is what gets
+ * sent after consent, so no local model needs to be resident.
+ */
+export function rasterizeFile(
+  file: File,
+  opts: { maxPages?: number; scale?: number },
+  onPage: (p: RasterPage) => void,
+  onProgress?: (page: number, total: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    const id = Math.random().toString(36).slice(2);
+    const finish = (err?: Error) => {
+      worker.terminate();
+      if (err) reject(err);
+      else resolve();
+    };
+    worker.onmessage = (ev: MessageEvent<Msg>) => {
+      const m = ev.data;
+      if (!m || m.id !== id) return;
+      if (m.type === "page") {
+        onProgress?.(m.index, m.total);
+        onPage({ page: m.page, index: m.index, total: m.total, blob: m.blob, width: m.width, height: m.height });
+      } else if (m.type === "done") {
+        finish();
+      } else if (m.type === "error") {
+        finish(new Error(m.message));
+      }
+    };
+    worker.onerror = (ev) => finish(new Error(ev.message || "PDF worker failed"));
+    file
+      .arrayBuffer()
+      .then((buf) => {
+        worker.postMessage(
+          {
+            id,
+            bytes: buf,
+            isPdf: file.type === "application/pdf" || /\.pdf$/i.test(file.name),
+            maxPages: opts.maxPages ?? 6,
+            scale: opts.scale ?? 1.25,
+          },
+          [buf]
+        );
+      })
+      .catch((e) => finish(e instanceof Error ? e : new Error(String(e))));
+  });
+}

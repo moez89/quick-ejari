@@ -60,7 +60,7 @@ export default function App() {
               quick-ejari <span className="font-normal text-slate-500">/ Ejari packet to DLD ETL</span>
             </h1>
             <p className="flex items-center gap-1 text-xs text-emerald-700">
-              <Lock size={12} /> 100% client-side. Nothing you type or load leaves this tab
+              <Lock size={12} /> Local by default. Cloud models send pages only after a consent tick
             </p>
           </div>
           <nav className="flex flex-wrap items-center gap-1 text-sm">

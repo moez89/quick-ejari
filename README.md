@@ -11,7 +11,8 @@ filled official Bulk Template (New) XLSX + batch reconciliation report.
 ## Zero-egress guarantee
 
 - No network calls at runtime. The tool must run air-gapped.
-- Passport numbers, Emirates IDs and contract values never leave your machine
+- Local models run entirely in your browser: passport numbers, Emirates IDs and contract values never leave your machine
+- Cloud models (Gemini, LlamaCloud) are opt-in per lease, behind an explicit consent tick that names the provider and says exactly what is sent
   except through the DLD upload you perform yourself.
 - No CAPTCHA bypass, no DOM automation against `dubailand.gov.ae`. The output
   is a template file for the authorized human operator.
@@ -59,7 +60,8 @@ python -m app.cli run <input.csv> --docs <stubs.json> --outdir out \
 
 ## Browser demo (`web/`)
 
-Interactive zero-egress validator (Vite + React + TS + Tailwind), per the
+Interactive validator (Vite + React + TS + Tailwind) with local models by default
+and opt-in cloud models, per the
 2026 blueprint: switch between valid/failing samples, edit fields, see
 grouped ERROR/WARNING/INFO with the READY FOR BULK UPLOAD / BLOCKED badge and
 download a staging `.xlsx` client-side. `cd web && npm install && npm test &&

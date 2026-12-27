@@ -33,6 +33,22 @@ export const MODELS: ModelOption[] = [
     detail: "PaddleOCR fine-tune · 8 MB",
     ready: true,
   },
+  {
+    id: "cloud:gemini",
+    label: "Gemini 3 Flash (cloud)",
+    detail: "Google · reads Arabic and English · sends pages off this machine",
+    ready: true,
+    cloud: true,
+  },
+  {
+    id: "cloud:llamacloud",
+    label: "LlamaCloud Extract (cloud)",
+    detail: "LlamaIndex · classify, parse, extract turbo",
+    ready: false,
+    cloud: true,
+    blockedReason:
+      "No LLAMA_CLOUD_API_KEY is configured on the server, so this route cannot run. The extraction schemas and pipeline order are written up in docs/llamacloud/.",
+  },
 ];
 
 interface RawItem {
