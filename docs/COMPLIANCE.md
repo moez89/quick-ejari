@@ -32,6 +32,29 @@ The browser app runs the same packet-to-ETL path with zero egress:
    contract. A complete termination record downgrades PRIOR-01 to a sequencing
    warning; a termination date after the new start date is still an error.
 
+### 1.2 Cloud extraction (opt-in, off by default)
+
+Two cloud routes exist. Neither runs unless the operator selects a cloud model
+and ticks a per-lease consent box that names the provider.
+
+1. GEMINI (implemented). The browser rasterizes the pages it was given and posts
+   them to this app's own server function (`api/extract-gemini.mjs`). That
+   function holds `GEMINI_API_KEY` in the server environment and calls Google
+   with the pages as inline request data, then returns JSON. No file object is
+   created in Google's Files API, so there is nothing for us to delete
+   afterwards; Google's own handling of API requests is governed by their terms,
+   not by this project. The server writes nothing to disk and logs no page
+   content. Limits: 8 pages, 4 MB per page, 12 MB per request.
+2. LLAMACLOUD (schemas written, route not wired). Planned order is Classify >
+   Parse > Extract in turbo mode. LlamaCloud persists uploaded files in the
+   project, so a delete call after each lease is mandatory, not optional. The
+   extraction schemas and the deletion obligation are documented in
+   `docs/llamacloud/`. The route stays disabled until an API key exists and the
+   delete step is verified against the live API.
+
+Deployment rule: because a paid provider key now sits behind the site, the
+deployment must require a login before anyone can reach it.
+
 Routes considered and rejected:
 2. Portal automation against ejari.gov.ae / Dubai REST: NOT implemented and
    out of scope. No published public API exists for bulk contract submission;
@@ -45,7 +68,7 @@ Routes considered and rejected:
 
 - All processing local. The app must run air-gapped.
 - Real tenant documents (passport, visa, Emirates ID, bank statement, signed
-  contracts) never leave the operator's machine except via the operator's own
+  contracts) never leave the operator's machine when a local model is used, except via the operator's own
   manual upload into their Ejari account.
 - No telemetry, no analytics, no cloud OCR. Any future OCR backend must be
   local (RapidOCR) and stated in README.

@@ -1,0 +1,177 @@
+// Gemini extraction proxy. The API key lives only in the server environment.
+// The browser posts page images here; nothing is written to disk or logged.
+//
+// Retention: pages are sent to Gemini as inline data, not uploaded through the
+// Files API, so no file object is created that would need deleting. Google's
+// own handling of API requests is governed by their terms, not by us; we say so
+// in the UI rather than promising a deletion we do not control.
+
+const MODEL = "gemini-3-flash-preview";
+const FALLBACK_MODEL = "gemini-2.5-flash";
+const MAX_PAGES = 8;
+const MAX_PAGE_BYTES = 4 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
+
+const FIELD_SPEC = `
+Return only values that are literally printed on the supplied pages.
+If a value is absent, return null for it. Never guess, never infer a value from
+another field, never expand an abbreviation, never change digits that are not
+printed that way. Dates as YYYY-MM-DD or null. Emirates ID as printed
+(15 digits, with or without dashes).`;
+
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    document_type: {
+      type: "string",
+      enum: ["TENANCY_CONTRACT", "EMIRATES_ID", "PASSPORT", "VISA", "TITLE_DEED", "BANK_STATEMENT", "OTHER", "UNKNOWN"],
+    },
+    tenant_name_en: { type: "string", nullable: true },
+    tenant_name_ar: { type: "string", nullable: true },
+    owner_name: { type: "string", nullable: true },
+    emirates_id: { type: "string", nullable: true },
+    eid_expiry_date: { type: "string", nullable: true },
+    passport_no: { type: "string", nullable: true },
+    passport_expiry_date: { type: "string", nullable: true },
+    nationality: { type: "string", nullable: true },
+    date_of_birth: { type: "string", nullable: true },
+    visa_number: { type: "string", nullable: true },
+    visa_expiry_date: { type: "string", nullable: true },
+    dewa_premise_number: { type: "string", nullable: true },
+    community: { type: "string", nullable: true },
+    property_type: { type: "string", nullable: true },
+    property_sub_type: { type: "string", nullable: true },
+    floor: { type: "string", nullable: true },
+    unit_number: { type: "string", nullable: true },
+    start_date: { type: "string", nullable: true },
+    end_date: { type: "string", nullable: true },
+    annual_rent: { type: "string", nullable: true },
+    contract_value: { type: "string", nullable: true },
+    security_deposit: { type: "string", nullable: true },
+    payment_count: { type: "string", nullable: true },
+    installments: { type: "array", items: { type: "string" }, nullable: true },
+    contract_number: { type: "string", nullable: true },
+    evidence: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          field: { type: "string" },
+          source_text: { type: "string" },
+          page: { type: "integer" },
+        },
+        required: ["field", "source_text"],
+      },
+    },
+    unreadable_pages: { type: "array", items: { type: "integer" } },
+    notes: { type: "string" },
+  },
+  required: ["document_type", "evidence", "notes"],
+};
+
+async function callGemini(model, key, parts) {
+  const body = {
+    contents: [{ parts }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA,
+      temperature: 0,
+    },
+  };
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    const err = new Error(`gemini ${model} ${res.status}: ${text.slice(0, 300)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const json = await res.json();
+  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("gemini returned no text");
+  return { parsed: JSON.parse(text), usage: json.usageMetadata ?? null };
+}
+
+export async function extractPages({ pages, key = process.env.GEMINI_API_KEY }) {
+  if (!key) {
+    const err = new Error(
+      "GEMINI_API_KEY is not configured on the server. Cloud extraction is unavailable.",
+    );
+    err.status = 503;
+    throw err;
+  }
+  if (!Array.isArray(pages) || pages.length === 0) {
+    const err = new Error("no pages supplied");
+    err.status = 400;
+    throw err;
+  }
+  if (pages.length > MAX_PAGES) {
+    const err = new Error(`at most ${MAX_PAGES} pages per request`);
+    err.status = 400;
+    throw err;
+  }
+
+  let total = 0;
+  const parts = [{
+    text: `${FIELD_SPEC}\nThese pages belong to one lease packet. Page 1 is the first page supplied.`,
+  }];
+  pages.forEach((p, i) => {
+    if (!p || typeof p.dataB64 !== "string" || !p.mime) {
+      const err = new Error(`page ${i + 1} is malformed`);
+      err.status = 400;
+      throw err;
+    }
+    const bytes = Math.floor((p.dataB64.length * 3) / 4);
+    if (bytes > MAX_PAGE_BYTES) {
+      const err = new Error(`page ${i + 1} is larger than 4 MB`);
+      err.status = 413;
+      throw err;
+    }
+    total += bytes;
+    if (total > MAX_TOTAL_BYTES) {
+      const err = new Error("pages exceed 12 MB in total");
+      err.status = 413;
+      throw err;
+    }
+    parts.push({ text: `Page ${i + 1}:` });
+    parts.push({ inlineData: { mimeType: p.mime, data: p.dataB64 } });
+  });
+
+  const started = Date.now();
+  let model = MODEL;
+  let out;
+  try {
+    out = await callGemini(model, key, parts);
+  } catch (e) {
+    if (e.status === 404 || e.status === 400) {
+      model = FALLBACK_MODEL;
+      out = await callGemini(model, key, parts);
+    } else {
+      throw e;
+    }
+  }
+  return { ...out.parsed, _meta: { model, ms: Date.now() - started, usage: out.usage } };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "POST only" });
+    return;
+  }
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { res.status(400).json({ error: "invalid JSON" }); return; }
+  }
+  try {
+    const result = await extractPages({ pages: body?.pages });
+    res.status(200).json(result);
+  } catch (e) {
+    res.status(e.status ?? 500).json({ error: String(e.message ?? e) });
+  }
+}
