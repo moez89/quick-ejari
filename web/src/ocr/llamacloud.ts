@@ -58,15 +58,29 @@ export interface LlamaResult {
 
 type FieldRecord = { value: unknown; page: number | null };
 
-/** Regroups the dotted `.value` / `.page` leaves the route returns. */
+/**
+ * Regroups the field records the route returns.
+ *
+ * The route emits `{ "<path>.value": { value, page } }`; a flatter shape with
+ * separate `.page` keys is also accepted so either side can change without
+ * silently mapping an object into a text field.
+ */
 export function groupFields(flat: Record<string, unknown>): Record<string, FieldRecord> {
   const out: Record<string, FieldRecord> = {};
-  for (const [key, value] of Object.entries(flat)) {
+  for (const [key, raw] of Object.entries(flat)) {
     if (!key.endsWith('.value')) continue;
     const prefix = key.slice(0, -'.value'.length);
+    if (raw && typeof raw === 'object' && 'value' in (raw as Record<string, unknown>)) {
+      const record = raw as { value: unknown; page?: unknown };
+      out[prefix] = {
+        value: record.value,
+        page: typeof record.page === 'number' ? record.page : null,
+      };
+      continue;
+    }
     const page = flat[`${prefix}.page`];
     out[prefix] = {
-      value,
+      value: raw,
       page: typeof page === 'number' ? page : Number.isFinite(Number(page)) ? Number(page) : null,
     };
   }

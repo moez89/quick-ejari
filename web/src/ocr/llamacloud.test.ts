@@ -54,6 +54,21 @@ describe('LlamaCloud field translation', () => {
     expect(extraction.tenant_name_ar).toBeUndefined();
   });
 
+  it('reads the record shape the route actually returns', () => {
+    const routeShape = {
+      'identity.emirates_id.value': { value: '784199012345671', page: 1 },
+      'lease.count_of_payments.value': { value: 4, page: 2 },
+    };
+    const { extraction } = mapExtraction(routeShape, 'new');
+    expect(extraction.emirates_id).toBe('784199012345671');
+    expect(extraction.payment_count).toBe(4);
+    expect(extraction.evidence).toContainEqual({
+      field: 'emirates_id',
+      source_text: 'identity.emirates_id',
+      page: 1,
+    });
+  });
+
   it('uses the termination table for termination packets', () => {
     const termination = {
       'contract.contract_number.value': 'TD-2026-88412',
