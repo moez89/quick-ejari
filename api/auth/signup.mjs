@@ -56,14 +56,24 @@ export default async function handler(req, res) {
     [sha256(token), email, "signup", expiresAt, "signup"],
   );
 
+  // Email is sent from the PropETL Resend account until Quick Ejari has its own
+  // verified domain. The notice is on by default and only disappears when the
+  // deployment is told the domain is live, so it cannot be forgotten silently.
+  const ownDomain = process.env.QE_MAIL_DOMAIN_LIVE === "1";
+  const interim =
+    "Sent from propetl.com for now: Quick Ejari's own sending domain is not live yet, so this message comes from our PropETL domain. " +
+    "The product you are signing in to is Quick Ejari, and this will come from its own domain once that is set up.";
+
   const link = `${appUrl()}/join?token=${token}`;
   const mail = await sendMail({
     to: email,
-    subject: "Your Quick Ejari sign-in link",
+    subject: "QUICK EJARI sign-in link",
     text:
-      `Open this link to set up your Quick Ejari account and authenticator:\n\n${link}\n\n` +
-      `The link works once and expires in ${LINK_TTL_MINUTES} minutes. If you did not ask for it, ignore this email.\n\n` +
-      `A new account is limited to 10 leases and 50 pages per run. Tenant documents stay in your browser unless you opt in to a cloud model.`,
+      `Open this link to finish setting up your Quick Ejari account and authenticator:\n\n${link}\n\n` +
+      `The link works once and expires in ${LINK_TTL_MINUTES} minutes. If you did not ask for it, ignore this email and nothing is created.\n\n` +
+      (ownDomain ? "" : `${interim}\n\n`) +
+      `A new account is limited to 10 leases and 50 pages per run. Tenant documents stay in your browser unless you opt in to a cloud model, and cloud models need an approved account.\n\n` +
+      `Quick Ejari is open source: https://github.com/moez89/quick-ejari`,
   });
   await recordAttempt(email, req, mail.sent, "signup");
 
