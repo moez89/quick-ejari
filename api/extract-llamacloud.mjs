@@ -34,7 +34,13 @@ const configFor = (docType) => (docType === "termination" ? terminationConfig : 
 async function api(path, { method = "GET", body, headers, raw } = {}) {
   const response = await fetch(`${BASE}${path}`, {
     method,
-    headers: { authorization: `Bearer ${key()}`, ...(headers ?? {}) },
+    headers: {
+      authorization: `Bearer ${key()}`,
+      // Without this the provider parses the body as text and rejects it with a
+      // body validation error that names nothing useful.
+      ...(body ? { "content-type": "application/json" } : {}),
+      ...(headers ?? {}),
+    },
     body: raw ?? (body ? JSON.stringify(body) : undefined),
   });
   const text = await response.text();
