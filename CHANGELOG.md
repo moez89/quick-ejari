@@ -5,6 +5,9 @@ this project is alpha and not yet semver-stable.
 
 ## [Unreleased]
 
+- shadcn/ui base added (copy-in): `Button`, `Card`, `Badge`, `Alert`, `Input`, `Label`, `Table`, `Progress`, `InputOTP`, plus the `cn` helper, design tokens and `web/DESIGN.md` guardrail adapted from the Mercury DESIGN.md in VoltAgent/awesome-design-md (MIT).
+- Sign in uses the 6-slot OTP input for authenticator codes and a separate 10-character field for recovery codes, with the submit button disabled until the code has the right shape.
+- Dashboard account panel: plan badge, leases used against the trial limit with a meter, pages per run, and a recent-runs table from the new `GET /api/runs` endpoint (own rows only, counts and timings, browser-reported local runs labelled as unverified). Trial banner replaced.
 - Public surface and real routes: `/` landing (plain-language explanation, "not an official DLD service" statement, glossary), `/pricing`, `/privacy`, `/terms`, `/help`, `/sign-in`, `/create-account`, `/join`, `/dashboard`, `/admin`, and a 404 page for unknown paths. Signed-out `/dashboard` now redirects to `/sign-in?next=...`.
 - Sign-in copy corrected to match the real access model: self signup opens a 10-lease / 50-page trial with local models only; cloud extraction and higher limits need approval.
 - Sign-in code is validated in the browser before submit: 6-digit authenticator code or 10-character recovery code only. Auth toggle keeps the email and works with browser Back.

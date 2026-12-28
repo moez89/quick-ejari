@@ -37,6 +37,21 @@ export type Quota = {
 };
 
 export const getQuota = () => call<Quota>('/api/quota');
+
+export type RunRow = {
+  createdAt: string;
+  provider: string;
+  model: string | null;
+  source: 'server' | 'client_asserted';
+  pages: number | null;
+  bytes: number | null;
+  durationMs: number | null;
+  status: 'ok' | 'error' | 'cancelled';
+  errorCode: string | null;
+  exported: boolean;
+};
+
+export const getRuns = () => call<{ runs: RunRow[] }>('/api/runs');
 export const consumeQuota = (files: number) =>
   call<Quota>('/api/quota', { method: 'POST', body: JSON.stringify({ files }) });
 

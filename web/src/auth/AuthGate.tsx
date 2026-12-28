@@ -1,9 +1,9 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from './session';
 import PendingScreen from './PendingScreen';
-import TrialBanner from './TrialBanner';
 import AdminDashboard from '../admin/AdminDashboard';
 import App from '../App';
+import AccountPanel from '../components/AccountPanel';
 
 /**
  * The gate in front of every signed-in page.
@@ -63,7 +63,6 @@ export default function AuthGate() {
           Sign out
         </button>
       </div>
-      {user.status === 'trial' && <TrialBanner />}
       {isAdminPath ? (
         user.isAdmin ? (
           <AdminDashboard />
@@ -73,7 +72,10 @@ export default function AuthGate() {
           </main>
         )
       ) : (
-        <App />
+        <>
+          <AccountPanel />
+          <App />
+        </>
       )}
     </div>
   );
