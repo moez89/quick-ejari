@@ -93,9 +93,9 @@ export default function LoginScreen() {
                   pattern="^\d+$"
                   value={code}
                 >
-                  <InputOTPGroup>
+                  <InputOTPGroup className="w-full gap-2">
                     {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <InputOTPSlot index={i} key={i} />
+                      <InputOTPSlot className="flex-1 rounded-md border" index={i} key={i} />
                     ))}
                   </InputOTPGroup>
                 </InputOTP>
