@@ -5,6 +5,10 @@ this project is alpha and not yet semver-stable.
 
 ## [Unreleased]
 
+- Public surface and real routes: `/` landing (plain-language explanation, "not an official DLD service" statement, glossary), `/pricing`, `/privacy`, `/terms`, `/help`, `/sign-in`, `/create-account`, `/join`, `/dashboard`, `/admin`, and a 404 page for unknown paths. Signed-out `/dashboard` now redirects to `/sign-in?next=...`.
+- Sign-in copy corrected to match the real access model: self signup opens a 10-lease / 50-page trial with local models only; cloud extraction and higher limits need approval.
+- Sign-in code is validated in the browser before submit: 6-digit authenticator code or 10-character recovery code only. Auth toggle keeps the email and works with browser Back.
+- Lost authenticator recovery path documented at `/help` (recovery codes, then ceo@propetl.com reset), and the misleading "approved operators only" wording is gone.
 - Attribution made explicit and mandatory: LICENSE copyright notice now
   carries the author's GitHub + LinkedIn profile links (MIT requires every
   copy to retain the notice); README "Attribution" section + web demo footer

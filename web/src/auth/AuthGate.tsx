@@ -1,93 +1,62 @@
-import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { logout, me, SessionUser } from './api';
-import JoinScreen from './JoinScreen';
-import LoginScreen from './LoginScreen';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useSession } from './session';
 import PendingScreen from './PendingScreen';
 import TrialBanner from './TrialBanner';
 import AdminDashboard from '../admin/AdminDashboard';
+import App from '../App';
 
 /**
- * The single gate in front of the app.
+ * The gate in front of every signed-in page.
  *
- * Order matters: an invite link is handled first so a new operator can enrol,
- * then authentication, then approval, then admin. Nothing renders the tool for a
- * session the server has not confirmed.
+ * Signed out: redirect to /sign-in with the intended path, so the URL is always
+ * one that exists. Signed in but pending or suspended: explain the state.
+ * Signed in and active: render the shell and the requested page.
  */
-export default function AuthGate({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [path, setPath] = useState(() => window.location.pathname);
-
-  const refresh = useCallback(async () => {
-    try {
-      setUser(await me());
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  const token = new URLSearchParams(window.location.search).get('token');
-
-  if (path === '/join' && token) {
-    return (
-      <JoinScreen
-        token={token}
-        onDone={async () => {
-          window.history.replaceState({}, '', '/');
-          setPath('/');
-          await refresh();
-        }}
-      />
-    );
-  }
+export default function AuthGate() {
+  const { user, loading, signOut } = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   if (loading) {
     return <main className="p-6 text-sm text-slate-500">Checking your session</main>;
   }
 
   if (!user) {
-    return <LoginScreen onSignedIn={refresh} />;
-  }
-
-  if (user.status === 'pending') {
-    return <PendingScreen user={user} onSignedOut={() => setUser(null)} />;
+    const target = `${location.pathname}${location.search}`;
+    return <Navigate replace to={`/sign-in?next=${encodeURIComponent(target)}`} />;
   }
 
   if (user.status !== 'approved' && user.status !== 'trial') {
-    return <PendingScreen user={user} onSignedOut={() => setUser(null)} />;
+    return (
+      <PendingScreen
+        user={user}
+        onSignedOut={() => {
+          void signOut().then(() => navigate('/'));
+        }}
+      />
+    );
   }
 
+  const isAdminPath = location.pathname.startsWith('/admin');
+
   return (
-    <>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <div className="flex flex-wrap items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
+        <Link className="underline" to="/">
+          Home
+        </Link>
+        <span className="text-slate-300">|</span>
         <span>{user.email}</span>
         {user.isAdmin && (
-          <a className="underline" href="/admin" onClick={() => setPath('/admin')}>
-            Administration
-          </a>
-        )}
-        {path === '/admin' && (
-          <a className="underline" href="/" onClick={() => setPath('/')}>
-            Back to the tool
-          </a>
+          <Link className="underline" to={isAdminPath ? '/dashboard' : '/admin'}>
+            {isAdminPath ? 'Back to the tool' : 'Administration'}
+          </Link>
         )}
         <button
           className="underline"
           onClick={async () => {
-            await logout();
-            setUser(null);
+            await signOut();
+            navigate('/', { replace: true });
           }}
           type="button"
         >
@@ -95,7 +64,18 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         </button>
       </div>
       {user.status === 'trial' && <TrialBanner />}
-      {path === '/admin' ? user.isAdmin ? <AdminDashboard /> : <p className="p-6 text-sm">Admin access only.</p> : children}
-    </>
+      {isAdminPath ? (
+        user.isAdmin ? (
+          <AdminDashboard />
+        ) : (
+          <main className="p-6 text-sm">
+            Admin access only. <Link className="underline" to="/dashboard">Back to the tool</Link>
+          </main>
+        )
+      ) : (
+        <App />
+      )}
+    </div>
   );
 }
+

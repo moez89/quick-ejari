@@ -52,15 +52,15 @@ export default function App() {
   const typedFields = Object.values(provenance).filter((p) => p.source === 'manual').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div>
             <h1 className="text-lg font-bold">
-              quick-ejari <span className="font-normal text-slate-500">/ Ejari packet to DLD ETL</span>
+              quick-ejari <span className="font-normal text-slate-500">/ Check the packet, then export the DLD bulk upload workbook</span>
             </h1>
             <p className="flex items-center gap-1 text-xs text-emerald-700">
-              <Lock size={12} /> Local by default. Cloud models send pages only after a consent tick
+              <Lock size={12} /> Documents stay in your browser by default. Cloud extraction sends pages only after a consent tick
             </p>
           </div>
           <nav className="flex flex-wrap items-center gap-1 text-sm">
