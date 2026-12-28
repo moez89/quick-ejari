@@ -5,6 +5,7 @@ this project is alpha and not yet semver-stable.
 
 ## [Unreleased]
 
+- Admin dashboard restyled on the same primitives: stat cards, approval queue, invite box with copy feedback, provider and operator tables with status badges, and a labelled "Reported by browser" source badge.
 - shadcn/ui base added (copy-in): `Button`, `Card`, `Badge`, `Alert`, `Input`, `Label`, `Table`, `Progress`, `InputOTP`, plus the `cn` helper, design tokens and `web/DESIGN.md` guardrail adapted from the Mercury DESIGN.md in VoltAgent/awesome-design-md (MIT).
 - Sign in uses the 6-slot OTP input for authenticator codes and a separate 10-character field for recovery codes, with the submit button disabled until the code has the right shape.
 - Dashboard account panel: plan badge, leases used against the trial limit with a meter, pages per run, and a recent-runs table from the new `GET /api/runs` endpoint (own rows only, counts and timings, browser-reported local runs labelled as unverified). Trial banner replaced.
