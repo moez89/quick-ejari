@@ -8,14 +8,12 @@ contracts through the official Dubai Land Department bulk upload channel.
 2026 DLD rulebook -> per-contract visual preview overlay -> human approval ->
 filled official Bulk Template (New) XLSX + batch reconciliation report.
 
-## Zero-egress guarantee
+## Privacy and egress
 
-- No network calls at runtime. The tool must run air-gapped.
-- Local models run entirely in your browser: passport numbers, Emirates IDs and contract values never leave your machine
-- Cloud models (Gemini, LlamaCloud) are opt-in per lease, behind an explicit consent tick that names the provider and says exactly what is sent
-  except through the DLD upload you perform yourself.
-- No CAPTCHA bypass, no DOM automation against `dubailand.gov.ae`. The output
-  is a template file for the authorized human operator.
+- Local models run entirely in your browser: passport numbers, Emirates IDs and contract values never leave your machine.
+- Cloud models (Gemini, LlamaCloud) are opt-in per run on an approved account, behind an explicit consent tick that names the provider and says exactly what is sent.
+- The hosted app stores account records and run counts and timings only, never tenant names, identifiers or document contents. The public privacy policy lives at `/privacy` (`web/src/site/Privacy.tsx`).
+- No CAPTCHA bypass, no DOM automation against `dubailand.gov.ae`. The output is a template file for the authorised human operator.
 - Every test fixture in this repository is synthetic.
 
 ## 2026 DLD rules enforced (deterministic)

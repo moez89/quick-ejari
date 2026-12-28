@@ -43,7 +43,11 @@ export default function TrialBanner() {
       <span>{quota.pagesPerRun} pages per run</span>
       <span className="mx-2">·</span>
       <span>cloud extraction needs approval, local models work now</span>
-      {exhausted && <span className="ml-2 font-medium">Ask the owner to upgrade this account to continue.</span>}
+      {exhausted && (
+        <span className="ml-2 font-medium">
+          Trial limit reached. Email ceo@propetl.com from your account address to request approval for more leases.
+        </span>
+      )}
     </div>
   );
 }

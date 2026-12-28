@@ -8,8 +8,8 @@ export default function PendingScreen({ user, onSignedOut }: { user: SessionUser
       <h1 className="text-xl font-semibold">{waiting ? 'Waiting for approval' : 'Account not active'}</h1>
       <p className="mt-2 text-sm text-slate-600">
         {waiting
-          ? 'Your authenticator is set up. The owner still has to approve this account before it can be used.'
-          : 'This account is suspended or was rejected. Contact the owner if that is unexpected.'}
+          ? 'Your authenticator is set up. This account is waiting for manual approval, so the tool stays locked. Email ceo@propetl.com if you expect it to be approved.'
+          : 'This account is suspended or was rejected. Email ceo@propetl.com if that is unexpected.'}
       </p>
       <p className="mt-4 rounded border border-slate-200 px-3 py-2 text-sm">
         Signed in as <span className="font-medium">{user.email}</span>
