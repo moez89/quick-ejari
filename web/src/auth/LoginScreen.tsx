@@ -58,7 +58,7 @@ export default function LoginScreen() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-xl">Sign in</CardTitle>
+          <CardTitle as="h1" className="text-xl">Sign in</CardTitle>
           <CardDescription>
             Enter your email and the code from your authenticator app. A saved recovery code works too.
           </CardDescription>
