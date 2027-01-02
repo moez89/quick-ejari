@@ -1,0 +1,92 @@
+{
+  "schema": "quick-ejari-eval/packets@1",
+  "packets": [
+    {
+      "id": "syn-001-clean",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf",
+        "bank_statement.pdf"
+      ],
+      "truth": "evals/packets/syn-001-clean/truth.json"
+    },
+    {
+      "id": "syn-002-scan",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf",
+        "bank_statement.pdf"
+      ],
+      "truth": "evals/packets/syn-002-scan/truth.json"
+    },
+    {
+      "id": "syn-003-name-variants",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf",
+        "bank_statement.pdf"
+      ],
+      "truth": "evals/packets/syn-003-name-variants/truth.json"
+    },
+    {
+      "id": "syn-004-formats",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf",
+        "bank_statement.pdf"
+      ],
+      "truth": "evals/packets/syn-004-formats/truth.json"
+    },
+    {
+      "id": "syn-005-conflicts",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf",
+        "bank_statement.pdf"
+      ],
+      "truth": "evals/packets/syn-005-conflicts/truth.json"
+    },
+    {
+      "id": "syn-006-missing",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "passport.pdf",
+        "eid.pdf",
+        "visa.pdf"
+      ],
+      "truth": "evals/packets/syn-006-missing/truth.json"
+    },
+    {
+      "id": "syn-007-commercial",
+      "kind": "synthetic",
+      "doc_class": "new_tenancy",
+      "files": [
+        "contract.pdf",
+        "trade_licence.pdf"
+      ],
+      "truth": "evals/packets/syn-007-commercial/truth.json"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-002-scan",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf",
+    "bank_statement.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Fatima Zahra Al Hashimi",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "فاطمة زهراء الهاشمي",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1039487",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "Morocco",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1988-07-22",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971551234567",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "f.alhashimi@example.test",
+      "doc": "contract.pdf"
+    },
+    "po_box": {
+      "value": "54321",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": "2027/7654321",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1988-2345678-2",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2029-03-30",
+      "doc": "eid.pdf"
+    },
+    "passport_no": {
+      "value": "AB7654321",
+      "doc": "passport.pdf"
+    },
+    "passport_expiry_date": {
+      "value": "2030-06-18",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "Morocco",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": "26109876543",
+      "doc": "contract.pdf"
+    },
+    "start_date": {
+      "value": "2027-03-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-02-29",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": "2027-02-01",
+      "doc": "contract.pdf"
+    },
+    "grace_end_date": {
+      "value": "2027-02-28",
+      "doc": "contract.pdf"
+    },
+    "count_of_payments": {
+      "value": 1,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 96000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-008822",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "No",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-03-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": "2028-02-29",
+      "doc": "contract.pdf"
+    },
+    "move_out_contract_number": {
+      "value": "26109876543",
+      "doc": "contract.pdf"
+    },
+    "owner_number": {
+      "value": "1007788",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-88213",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "5582011",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL BARSHA SOUTH FOURTH",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Residency B",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "1bed room+Hall",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "12.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "210334871",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}

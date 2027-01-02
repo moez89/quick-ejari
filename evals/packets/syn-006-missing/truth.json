@@ -1,0 +1,163 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-006-missing",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Priya Nair",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "بريا ناير",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1043344",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "India",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1993-02-09",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971501112233",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": null,
+      "why": "not printed on any document"
+    },
+    "po_box": {
+      "value": null,
+      "why": "not printed on any document"
+    },
+    "visa_no": {
+      "value": "2027/7788990",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1993-6789012-6",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2028-02-28",
+      "doc": "eid.pdf"
+    },
+    "passport_no": {
+      "value": "P8765432",
+      "doc": "passport.pdf"
+    },
+    "passport_expiry_date": {
+      "value": "2029-07-07",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "India",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": null,
+      "why": "not printed"
+    },
+    "start_date": {
+      "value": "2027-07-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-06-30",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "grace_end_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "count_of_payments": {
+      "value": 1,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 60000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-013000",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": null,
+      "why": "not printed"
+    },
+    "move_in_date": {
+      "value": "2027-07-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "move_out_contract_number": {
+      "value": null,
+      "why": "not printed"
+    },
+    "owner_number": {
+      "value": "1006677",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": null,
+      "why": "not printed"
+    },
+    "property_reference_number": {
+      "value": "9912340",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL YELAYISS 1",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Walk 2",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "1bed room+Hall",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "2.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "240556677",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}
