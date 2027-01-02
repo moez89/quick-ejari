@@ -47,3 +47,7 @@ web/public/tess/
 # local run artefacts
 .d1.json
 worker/.wrangler/
+
+# Accuracy eval: local (real) packets, truth and results never leave this machine
+evals/local/
+evals/results/

@@ -34,6 +34,8 @@ filled official Bulk Template (New) XLSX + batch reconciliation report.
 Full rulebook: [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 Template layout source: [docs/SPEC-ejari-template.md](docs/SPEC-ejari-template.md).
 Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Accuracy eval (field-level, per-packet truth, browser and cloud providers):
+[evals/README.md](evals/README.md).
 
 ## Quick start (synthetic demo data)
 

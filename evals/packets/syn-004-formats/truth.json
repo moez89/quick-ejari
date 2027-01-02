@@ -1,0 +1,162 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-004-formats",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf",
+    "bank_statement.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Ahmed Hassan Mohamed",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "أحمد حسن محمد",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1041122",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "Egypt",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1985-12-01",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971 50 765 4321",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "a.hassan@example.test",
+      "doc": "contract.pdf"
+    },
+    "po_box": {
+      "value": "١٢٣٤٥",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": "2027/5556677",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1985-4567890-4",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2028-11-30",
+      "doc": "eid.pdf"
+    },
+    "passport_no": {
+      "value": "A12345678",
+      "doc": "passport.pdf"
+    },
+    "passport_expiry_date": {
+      "value": "2029-08-15",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "Egypt",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": null
+    },
+    "start_date": {
+      "value": "2027-05-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-04-30",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": "2027-04-01",
+      "doc": "contract.pdf"
+    },
+    "grace_end_date": {
+      "value": "2027-04-30",
+      "doc": "contract.pdf"
+    },
+    "count_of_payments": {
+      "value": 2,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 85000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-011200",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "No",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-05-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": "2028-04-30",
+      "doc": "contract.pdf"
+    },
+    "move_out_contract_number": {
+      "value": null
+    },
+    "owner_number": {
+      "value": "1004411",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-44110",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "7712340",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL KHAIRAN Second",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Heights 7",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "2 bed rooms+hall",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "7.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "230445518",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}

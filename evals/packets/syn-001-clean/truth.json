@@ -1,0 +1,164 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-001-clean",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf",
+    "bank_statement.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Mohammed Saeed Al Mansoori",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "محمد سعيد المنصوري",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1029384",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "India",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1990-03-12",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971501234567",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "m.saeed@example.test",
+      "doc": "contract.pdf"
+    },
+    "po_box": {
+      "value": "12345",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": "2027/1234567",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1990-1234567-1",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2028-05-14",
+      "doc": "eid.pdf"
+    },
+    "passport_no": {
+      "value": "P1234567",
+      "doc": "passport.pdf"
+    },
+    "passport_expiry_date": {
+      "value": "2029-11-09",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "India",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": "26104487190",
+      "doc": "contract.pdf"
+    },
+    "start_date": {
+      "value": "2027-02-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-01-31",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": "2027-01-01",
+      "doc": "contract.pdf"
+    },
+    "grace_end_date": {
+      "value": "2027-01-31",
+      "doc": "contract.pdf"
+    },
+    "count_of_payments": {
+      "value": 4,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 85000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-004411",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "No",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-02-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": "2028-01-31",
+      "doc": "contract.pdf"
+    },
+    "move_out_contract_number": {
+      "value": "26104487190",
+      "doc": "contract.pdf"
+    },
+    "owner_number": {
+      "value": "1003341",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-55291",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "4471902",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL QUSAIS",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Tower 3",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "2 bed rooms+hall",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "4.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "200611482",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}

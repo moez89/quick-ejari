@@ -1,0 +1,164 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-007-commercial",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "trade_licence.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Synthetic Trading LLC",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "شركة سينثتيك للتجارة ذ.م.م",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1045566",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": null,
+      "why": "not printed"
+    },
+    "date_of_birth": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "mobile_no": {
+      "value": "+97145551234",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "admin@synthetic-trading.example.test",
+      "doc": "contract.pdf"
+    },
+    "po_box": {
+      "value": "44556",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "emirates_id": {
+      "value": null,
+      "why": "company tenant: no personal identity document in the packet"
+    },
+    "eid_expiry_date": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "passport_no": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "passport_expiry_date": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "passport_issuing_country": {
+      "value": null,
+      "why": "company tenant"
+    },
+    "contract_number": {
+      "value": null,
+      "why": "not printed"
+    },
+    "start_date": {
+      "value": "2027-01-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2029-12-31",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "grace_end_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "count_of_payments": {
+      "value": 4,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 240000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-014400",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "Yes",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-01-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": null,
+      "why": "not printed"
+    },
+    "move_out_contract_number": {
+      "value": null,
+      "why": "not printed"
+    },
+    "owner_number": {
+      "value": "1007799",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-66320",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "1122334",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL QUSAIS",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Business Park",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Office",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "Office",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "21.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "250112233",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": "Dubai - DED",
+      "doc": "trade_licence.pdf"
+    },
+    "trade_licence_no": {
+      "value": "812345",
+      "doc": "trade_licence.pdf"
+    },
+    "licence_state": {
+      "value": "License",
+      "doc": "trade_licence.pdf"
+    }
+  }
+}

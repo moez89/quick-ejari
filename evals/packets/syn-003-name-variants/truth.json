@@ -1,0 +1,167 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-003-name-variants",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf",
+    "bank_statement.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Mohammed Saeed AlMansoori",
+      "doc": "contract.pdf",
+      "also_printed": [
+        "Mohammad Saeed Al Mansoori",
+        "AL-MANSOORI MOHAMMED SAEED",
+        "ALMANSOORI MOHAMMED SAEED",
+        "MOHAMMED SAEED ALMANSOORI"
+      ]
+    },
+    "tenant_name_ar": {
+      "value": "محمد سعيد المنصوري",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1040011",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "India",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1991-10-05",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971561112233",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "m.almansoori@example.test",
+      "doc": "contract.pdf"
+    },
+    "po_box": {
+      "value": "77881",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": "2027/3344556",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1991-3456789-3",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2028-09-01",
+      "doc": "eid.pdf"
+    },
+    "passport_no": {
+      "value": "P2345678",
+      "doc": "passport.pdf"
+    },
+    "passport_expiry_date": {
+      "value": "2030-01-20",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "India",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": null
+    },
+    "start_date": {
+      "value": "2027-04-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-03-31",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": "2027-03-01",
+      "doc": "contract.pdf"
+    },
+    "grace_end_date": {
+      "value": "2027-03-31",
+      "doc": "contract.pdf"
+    },
+    "count_of_payments": {
+      "value": 4,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 72000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-009910",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "No",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-04-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": null
+    },
+    "move_out_contract_number": {
+      "value": null
+    },
+    "owner_number": {
+      "value": "1009900",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-99301",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "6671209",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL KHAIRAN First",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Gardens 1",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "Studio",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "6.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": "220778451",
+      "doc": "contract.pdf"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}

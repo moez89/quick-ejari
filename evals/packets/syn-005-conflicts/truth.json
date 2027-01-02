@@ -1,0 +1,165 @@
+{
+  "schema": "quick-ejari-eval/truth@1",
+  "packet": "syn-005-conflicts",
+  "kind": "synthetic",
+  "doc_class": "new_tenancy",
+  "files": [
+    "contract.pdf",
+    "passport.pdf",
+    "eid.pdf",
+    "visa.pdf",
+    "bank_statement.pdf"
+  ],
+  "fields": {
+    "tenant_name_en": {
+      "value": "Rahul Verma",
+      "doc": "contract.pdf"
+    },
+    "tenant_name_ar": {
+      "value": "راهول فيرما",
+      "doc": "contract.pdf"
+    },
+    "tenant_number": {
+      "value": "1042233",
+      "doc": "contract.pdf"
+    },
+    "nationality": {
+      "value": "India",
+      "doc": "contract.pdf"
+    },
+    "date_of_birth": {
+      "value": "1987-04-17",
+      "doc": "contract.pdf"
+    },
+    "mobile_no": {
+      "value": "+971521112233",
+      "doc": "contract.pdf"
+    },
+    "email": {
+      "value": "r.verma@example.test",
+      "doc": "contract.pdf",
+      "conflict": "rahul.bank@example.test"
+    },
+    "po_box": {
+      "value": "99881",
+      "doc": "contract.pdf"
+    },
+    "visa_no": {
+      "value": "2027/6677889",
+      "doc": "contract.pdf"
+    },
+    "emirates_id": {
+      "value": "784-1987-5678901-5",
+      "doc": "eid.pdf"
+    },
+    "eid_expiry_date": {
+      "value": "2028-05-14",
+      "doc": "eid.pdf",
+      "conflict": "2028-06-30"
+    },
+    "passport_no": {
+      "value": "P7654321",
+      "doc": "passport.pdf",
+      "conflict": "P765432"
+    },
+    "passport_expiry_date": {
+      "value": "2029-12-05",
+      "doc": "passport.pdf"
+    },
+    "passport_issuing_country": {
+      "value": "India",
+      "doc": "passport.pdf"
+    },
+    "contract_number": {
+      "value": null
+    },
+    "start_date": {
+      "value": "2027-06-01",
+      "doc": "contract.pdf"
+    },
+    "end_date": {
+      "value": "2028-05-31",
+      "doc": "contract.pdf"
+    },
+    "grace_start_date": {
+      "value": "2027-05-01",
+      "doc": "contract.pdf"
+    },
+    "grace_end_date": {
+      "value": "2027-05-31",
+      "doc": "contract.pdf"
+    },
+    "count_of_payments": {
+      "value": 4,
+      "doc": "contract.pdf"
+    },
+    "rent_amount": {
+      "value": 105000,
+      "doc": "contract.pdf"
+    },
+    "contract_reference_number": {
+      "value": "CR-2027-012345",
+      "doc": "contract.pdf"
+    },
+    "shell_and_core": {
+      "value": "No",
+      "doc": "contract.pdf"
+    },
+    "move_in_date": {
+      "value": "2027-06-01",
+      "doc": "contract.pdf"
+    },
+    "move_out_date": {
+      "value": "2028-05-31",
+      "doc": "contract.pdf"
+    },
+    "move_out_contract_number": {
+      "value": null
+    },
+    "owner_number": {
+      "value": "1005566",
+      "doc": "contract.pdf"
+    },
+    "property_rent_approval_number": {
+      "value": "RAN-55001",
+      "doc": "contract.pdf"
+    },
+    "property_reference_number": {
+      "value": "8812345",
+      "doc": "contract.pdf"
+    },
+    "community": {
+      "value": "AL QUSAIS",
+      "doc": "contract.pdf"
+    },
+    "building_name": {
+      "value": "Synthetic Tower 9",
+      "doc": "contract.pdf"
+    },
+    "property_type": {
+      "value": "Flat",
+      "doc": "contract.pdf"
+    },
+    "property_sub_type": {
+      "value": "3 bed rooms+hall",
+      "doc": "contract.pdf"
+    },
+    "floor": {
+      "value": "9.0",
+      "doc": "contract.pdf"
+    },
+    "dewa_premise_number": {
+      "value": null,
+      "why": "only a 10-digit DEWA account number is printed; not a premise number"
+    },
+    "licence_issuer": {
+      "value": null
+    },
+    "trade_licence_no": {
+      "value": null
+    },
+    "licence_state": {
+      "value": null
+    }
+  }
+}
